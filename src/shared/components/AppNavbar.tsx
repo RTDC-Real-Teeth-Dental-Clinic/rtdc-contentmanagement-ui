@@ -3,8 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Avatar, Dropdown, Typography } from 'antd';
 import { LogoutOutlined, UserOutlined, TranslationOutlined, SafetyCertificateOutlined, AuditOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { useJwtClaims } from '../../core/auth/AuthContext';
-import { useAuth } from '../../core/auth/AuthContext';
+import { useAuth, useJwtClaims } from '../../core/auth/authState';
 
 const { Text } = Typography;
 

@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import {
     Button,
     Form,
@@ -35,6 +36,13 @@ import type {
 
 const { Text } = Typography;
 const { Search } = Input;
+
+function getApiErrorMessage(err: unknown, fallback: string) {
+    if (isAxiosError<{ error?: string }>(err)) {
+        return err.response?.data?.error ?? fallback;
+    }
+    return fallback;
+}
 
 export const Route = createFileRoute('/_auth/translations')({
     component: TranslationsPage,
@@ -138,8 +146,8 @@ function LocalesTab({ createOpen, onCreateClose }: LocalesTabProps) {
             createForm.resetFields();
             toast.success('The language has been added successfully.');
         },
-        onError: (err: any) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to add language.'),
+        onError: (err: unknown) =>
+            toast.error(getApiErrorMessage(err, 'Failed to add language.')),
     });
 
     const updateMutation = useMutation({
@@ -331,8 +339,8 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
             createForm.resetFields();
             toast.success('The translation has been created successfully.');
         },
-        onError: (err: any) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to create translation.'),
+        onError: (err: unknown) =>
+            toast.error(getApiErrorMessage(err, 'Failed to create translation.')),
     });
 
     const updateMutation = useMutation({
@@ -502,4 +510,3 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
         </>
     );
 }
-

@@ -39,7 +39,7 @@ import { adminUsersApi } from '../features/admin-users/api';
 import { websitesApi } from '../features/websites/api';
 import type { RoleResponseDto } from '../features/roles/types';
 import type { AdminUserResponseDto } from '../features/admin-users/types';
-import { useJwtClaims } from '../core/auth/AuthContext';
+import { useJwtClaims } from '../core/auth/authState';
 
 export const Route = createFileRoute('/_auth/roles/')({
     component: RolesPage,

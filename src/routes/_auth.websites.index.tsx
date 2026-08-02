@@ -38,7 +38,7 @@ import type { WebsiteResponseDto, WebsiteSummaryDto } from '../features/websites
 import { useLocales } from '../core/locales';
 import { useAppToast } from '../shared/hooks/useAppToast';
 import { useDeleteConfirm } from '../shared/hooks/useDeleteConfirm';
-import { parseJwtPayload, useJwtClaims } from '../core/auth/AuthContext';
+import { parseJwtPayload, useJwtClaims } from '../core/auth/authState';
 
 
 export const Route = createFileRoute('/_auth/websites/')({

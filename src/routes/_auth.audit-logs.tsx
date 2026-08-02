@@ -8,7 +8,7 @@ import { PageHeader } from '../shared/components/PageHeader';
 import { TableCard } from '../shared/components/TableCard';
 import { auditLogsApi } from '../features/audit-logs/api';
 import { websitesApi } from '../features/websites/api';
-import { parseJwtPayload } from '../core/auth/AuthContext';
+import { parseJwtPayload } from '../core/auth/authState';
 import type { AuditLogDto } from '../features/audit-logs/types';
 
 const { Text } = Typography;

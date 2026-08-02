@@ -31,6 +31,16 @@ import { MediaThumbnail } from '../shared/components/MediaThumbnail';
 
 const { Text } = Typography;
 
+function richTextPreview(value: unknown, maxLength = 80) {
+    const html = String(value);
+    if (typeof DOMParser === 'undefined') {
+        return html.replace(/<[^>]*>/g, '').slice(0, maxLength);
+    }
+
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return (doc.body.textContent ?? '').trim().slice(0, maxLength);
+}
+
 
 
 export const Route = createFileRoute('/_auth/websites/$websiteId/schemas/$schemaId/')({
@@ -104,13 +114,9 @@ function ContentTablePage() {
             }
             if (val === undefined || val === null) return <Text type="secondary">—</Text>;
             if (typeof val === 'boolean') return <Tag>{val ? 'true' : 'false'}</Tag>;
-            if (field.type === 'richtext')
-                return (
-                    <span
-                        className="text-sm text-muted line-clamp-1"
-                        dangerouslySetInnerHTML={{ __html: String(val).slice(0, 80) }}
-                    />
-                );
+            if (field.type === 'richtext') {
+                return <span className="text-sm text-muted line-clamp-1">{richTextPreview(val)}</span>;
+            }
             return <span className="text-sm">{String(val).slice(0, 60)}</span>;
         },
     }));

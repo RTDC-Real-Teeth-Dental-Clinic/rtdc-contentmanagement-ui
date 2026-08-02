@@ -3,7 +3,7 @@ import { Form, Input, Button, Card, message, Typography } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { authApi } from '../features/auth/api';
-import { useAuth } from '../core/auth/AuthContext';
+import { useAuth } from '../core/auth/authState';
 
 const { Title, Text } = Typography;
 
