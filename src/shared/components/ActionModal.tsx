@@ -33,6 +33,7 @@ export function ActionModal({
             confirmLoading={confirmLoading}
             destroyOnHidden
             width={width}
+            style={{ maxWidth: 'calc(100vw - 32px)' }}
         >
             <div className="mt-4">{children}</div>
         </Modal>

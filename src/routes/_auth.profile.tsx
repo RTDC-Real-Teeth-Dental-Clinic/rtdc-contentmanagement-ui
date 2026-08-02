@@ -114,7 +114,7 @@ function ProfilePage() {
 
     return (
         <div className="min-h-screen bg-app-bg">
-            <div className="max-w-5xl mx-auto px-6 pt-10 pb-12">
+            <div className="max-w-5xl mx-auto px-4 md:px-6 pt-6 md:pt-10 pb-12">
                 {/* ── Header row ──────────────────────────────────────────── */}
                 <div className="flex flex-col items-center gap-3 mb-10">
                     {/* Avatar with click-to-upload */}

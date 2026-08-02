@@ -13,9 +13,10 @@ import {
     Select,
     Tag,
     Tooltip,
-    Empty,
 } from 'antd';
 import { PageHeader } from '../shared/components/PageHeader';
+import { PageShell } from '../shared/components/PageShell';
+import { EmptyBlock } from '../shared/components/StateBlock';
 import { ActionModal } from '../shared/components/ActionModal';
 import { LoadingScreen } from '../shared/components/LoadingScreen';
 import {
@@ -30,6 +31,8 @@ import {
     ClockCircleOutlined,
     FileOutlined,
     AuditOutlined,
+    EyeOutlined,
+    EyeInvisibleOutlined,
 } from '@ant-design/icons';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -39,6 +42,7 @@ import { useLocales } from '../core/locales';
 import { useAppToast } from '../shared/hooks/useAppToast';
 import { useDeleteConfirm } from '../shared/hooks/useDeleteConfirm';
 import { parseJwtPayload, useJwtClaims } from '../core/auth/authState';
+import { copyToClipboard } from '../shared/utils/clipboard';
 
 
 export const Route = createFileRoute('/_auth/websites/')({
@@ -126,7 +130,7 @@ function WebsitesPage() {
     });
 
     return (
-        <div className="p-8 max-w-7xl mx-auto">
+        <PageShell>
 
             <PageHeader
                 title="Websites"
@@ -149,16 +153,14 @@ function WebsitesPage() {
             {isPending ? (
                 <LoadingScreen />
             ) : !websites?.length ? (
-                <div className="bg-white rounded-xl border border-surface-border shadow-sm p-16">
-                    <Empty
-                        description={
-                            <span className="text-muted">
-                                No websites yet. Create your first one to get started.
-                            </span>
-                        }
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    >
-                        {isSuperAdmin && (
+                <EmptyBlock
+                    description={
+                        <span className="text-muted">
+                            No websites yet. Create your first one to get started.
+                        </span>
+                    }
+                    action={
+                        isSuperAdmin ? (
                             <Button
                                 type="primary"
                                 icon={<PlusOutlined />}
@@ -166,9 +168,9 @@ function WebsitesPage() {
                             >
                                 Create Website
                             </Button>
-                        )}
-                    </Empty>
-                </div>
+                        ) : undefined
+                    }
+                />
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                     {websites.map((site) => (
@@ -200,9 +202,13 @@ function WebsitesPage() {
                             }
                             onRegen={() => regenMutation.mutate(site.id)}
                             regenLoading={regenMutation.isPending && regenMutation.variables === site.id}
-                            onCopyKey={() => {
-                                navigator.clipboard.writeText(site.apiKey);
-                                toast.success('The API key has been copied to your clipboard.');
+                            onCopyKey={async () => {
+                                try {
+                                    await copyToClipboard(site.apiKey);
+                                    toast.success('The API key has been copied to your clipboard.');
+                                } catch {
+                                    toast.error('Clipboard access was blocked. Copy the key manually.');
+                                }
                             }}
                         />
                     ))}
@@ -315,7 +321,7 @@ function WebsitesPage() {
                     </Form.Item>
                 </Form>
             </ActionModal>
-        </div>
+        </PageShell>
     );
 }
 
@@ -339,6 +345,11 @@ function SiteCard({
     regenLoading: boolean;
     onCopyKey: () => void;
 }) {
+    const [keyVisible, setKeyVisible] = useState(false);
+    const maskedKey = site.apiKey.length > 8
+        ? `${site.apiKey.slice(0, 4)}********${site.apiKey.slice(-4)}`
+        : '********';
+
     return (
         <div
             className="bg-white rounded-xl border border-surface-border shadow-sm p-5 cursor-pointer group transition-all duration-150 hover:shadow-md hover:border-primary/25"
@@ -414,8 +425,16 @@ function SiteCard({
                 <p className="text-[11px] text-muted font-medium mb-1.5">API Key</p>
                 <div className="flex items-center gap-1.5">
                     <code className="text-[11px] bg-app-bg rounded-md px-2 py-1 flex-1 truncate text-muted font-mono">
-                        {site.apiKey}
+                        {keyVisible ? site.apiKey : maskedKey}
                     </code>
+                    <Tooltip title={keyVisible ? 'Hide key' : 'Reveal key'}>
+                        <Button
+                            size="small"
+                            icon={keyVisible ? <EyeInvisibleOutlined /> : <EyeOutlined />}
+                            onClick={() => setKeyVisible((v) => !v)}
+                            className="shrink-0"
+                        />
+                    </Tooltip>
                     <Tooltip title="Copy key">
                         <Button
                             size="small"

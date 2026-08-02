@@ -32,6 +32,8 @@ import { RelationManager } from '../shared/components/RelationManager';
 import type { ContentStatus } from '../features/entries/types';
 import { useAppToast } from '../shared/hooks/useAppToast';
 import { useDeleteConfirm } from '../shared/hooks/useDeleteConfirm';
+import { ErrorBlock } from '../shared/components/StateBlock';
+import { getApiErrorMessage } from '../shared/utils/apiError';
 import dayjs from 'dayjs';
 
 const { Title, Text } = Typography;
@@ -52,20 +54,35 @@ function EntryEditorPage() {
     const toast = useAppToast();
     const deleteConfirm = useDeleteConfirm();
     const [activeLocale, setActiveLocale] = useState('en');
+    const [isDirty, setIsDirty] = useState(false);
+    const [validationSummary, setValidationSummary] = useState<string | null>(null);
     const [form] = Form.useForm();
 
-    const { data: website } = useQuery({
+    const {
+        data: website,
+        isError: websiteError,
+        refetch: refetchWebsite,
+    } = useQuery({
         queryKey: ['websites', websiteId],
         queryFn: () => websitesApi.getById(websiteId),
     });
 
-    const { data: schema } = useQuery({
+    const {
+        data: schema,
+        isError: schemaError,
+        refetch: refetchSchema,
+    } = useQuery({
         queryKey: ['schemas', websiteId, schemaId],
         queryFn: () => schemasApi.getById(websiteId, schemaId),
     });
 
     // Fetch the base entry (only for edit mode)
-    const { data: entry, isPending: entryLoading } = useQuery({
+    const {
+        data: entry,
+        isPending: entryLoading,
+        isError: entryError,
+        refetch: refetchEntry,
+    } = useQuery({
         queryKey: ['entry', entryId],
         queryFn: () =>
             contentApi.getEntry(website!.slug, schema!.slug, entryId, website!.apiKey),
@@ -101,18 +118,31 @@ function EntryEditorPage() {
         }
     }, [activeLocale, currentLocaleEntry, schema, form]);
 
+    useEffect(() => {
+        if (!isDirty) return;
+
+        const handler = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = '';
+        };
+
+        window.addEventListener('beforeunload', handler);
+        return () => window.removeEventListener('beforeunload', handler);
+    }, [isDirty]);
+
     const createMutation = useMutation({
         mutationFn: (values: { data: Record<string, unknown>; status: ContentStatus }) =>
             contentApi.create(website!.slug, schema!.slug, { ...values, locale: activeLocale }, website!.apiKey),
         onSuccess: (created) => {
             qc.invalidateQueries({ queryKey: ['content', websiteId, schemaId] });
+            setIsDirty(false);
             toast.success('The new entry has been created successfully.');
             navigate({
                 to: '/websites/$websiteId/schemas/$schemaId/entries/$entryId',
                 params: { websiteId, schemaId, entryId: created.id },
             });
         },
-        onError: () => toast.error('Something went wrong while creating the entry. Please try again.'),
+        onError: (err: unknown) => toast.error(getApiErrorMessage(err, 'Something went wrong while creating the entry. Please try again.')),
     });
 
     const updateMutation = useMutation({
@@ -128,9 +158,10 @@ function EntryEditorPage() {
             qc.invalidateQueries({ queryKey: ['content', websiteId, schemaId] });
             qc.invalidateQueries({ queryKey: ['entry', entryId] });
             qc.invalidateQueries({ queryKey: ['localizations', entryId] });
+            setIsDirty(false);
             toast.success('All entry changes have been saved successfully.');
         },
-        onError: () => toast.error('Something went wrong while saving the entry. Please try again.'),
+        onError: (err: unknown) => toast.error(getApiErrorMessage(err, 'Something went wrong while saving the entry. Please try again.')),
     });
 
     // ── Status-only mutation (unpublish / re-draft) ──────────────────────────
@@ -149,6 +180,7 @@ function EntryEditorPage() {
             qc.invalidateQueries({ queryKey: ['entry', entryId] });
             qc.invalidateQueries({ queryKey: ['localizations', entryId] });
             qc.invalidateQueries({ queryKey: ['content', websiteId, schemaId] });
+            setIsDirty(false);
             const label = status === 'draft' ? 'reverted to draft' : 'published';
             toast.success(`The entry has been ${label} successfully.`);
         },
@@ -169,14 +201,16 @@ function EntryEditorPage() {
             ),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['localizations', entryId] });
+            setIsDirty(false);
             toast.success(`A new localization for "${activeLocale}" has been created successfully.`);
         },
-        onError: () => toast.error('Something went wrong while creating the localization. Please try again.'),
+        onError: (err: unknown) => toast.error(getApiErrorMessage(err, 'Something went wrong while creating the localization. Please try again.')),
     });
 
     const handleSave = async (status: ContentStatus = 'draft') => {
         try {
             const raw = await form.validateFields();
+            setValidationSummary(null);
             const data = serializeFormValues(raw, schema?.definition ?? []);
             if (isNew) {
                 createMutation.mutate({ data, status });
@@ -186,9 +220,45 @@ function EntryEditorPage() {
                 createLocalizationMutation.mutate({ data, status });
             }
         } catch {
-            // validation errors shown inline
+            setValidationSummary('Some fields need attention before this entry can be saved.');
         }
     };
+
+    const handleBack = () => {
+        const goBack = () =>
+            navigate({
+                to: '/websites/$websiteId/schemas/$schemaId',
+                params: { websiteId, schemaId },
+            });
+
+        if (!isDirty) {
+            goBack();
+            return;
+        }
+
+        deleteConfirm({
+            title: 'Discard unsaved changes?',
+            description: 'Your latest edits on this entry have not been saved.',
+            okText: 'Discard',
+            onConfirm: goBack,
+        });
+    };
+
+    if (websiteError || schemaError || entryError) {
+        return (
+            <div className="p-4 md:p-8 max-w-3xl mx-auto">
+                <ErrorBlock
+                    title="Could not load this editor"
+                    message="One of the required resources failed to load."
+                    onRetry={() => {
+                        refetchWebsite();
+                        refetchSchema();
+                        if (!isNew) refetchEntry();
+                    }}
+                />
+            </div>
+        );
+    }
 
     if (!website || !schema) {
         return (
@@ -230,12 +300,7 @@ function EntryEditorPage() {
             <div className="sticky top-0 z-20 backdrop-blur-md bg-white/80 border-b border-surface-border shadow-sm px-8 py-4 mb-8 flex items-center justify-between transition-all duration-300">
                 <div>
                     <button
-                        onClick={() =>
-                            navigate({
-                                to: '/websites/$websiteId/schemas/$schemaId',
-                                params: { websiteId, schemaId },
-                            })
-                        }
+                        onClick={handleBack}
                         className="flex items-center gap-1.5 text-muted hover:text-primary transition-colors mb-2 bg-transparent border-0 cursor-pointer px-0 font-medium text-sm group"
                     >
                         <ArrowLeftOutlined className="group-hover:-translate-x-1 transition-transform" />
@@ -306,14 +371,18 @@ function EntryEditorPage() {
                 </Space>
             </div>
 
-            <div className="px-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="px-4 md:px-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
                 {/* ── Main content (Form) ─────────────────────────────── */}
                 <div className="lg:col-span-8 xl:col-span-9">
                     {/* Locale Tabs */}
                     {!isNew && (
                         <Tabs
                             activeKey={activeLocale}
-                            onChange={setActiveLocale}
+                            onChange={(nextLocale) => {
+                                setActiveLocale(nextLocale);
+                                setIsDirty(false);
+                                setValidationSummary(null);
+                            }}
                             items={tabItems}
                             type="card"
                             className="[&>.ant-tabs-nav::before]:border-b-0 [&_.ant-tabs-nav]:mb-0"
@@ -321,7 +390,15 @@ function EntryEditorPage() {
                     )}
 
                     {/* Form Card */}
-                    <div className={`bg-white border border-surface-border shadow-sm p-8 transition-shadow hover:shadow-md duration-300 ${!isNew ? 'rounded-b-2xl rounded-tr-2xl -mt-px relative z-10' : 'rounded-2xl'}`}>
+                    <div className={`bg-white border border-surface-border shadow-sm p-4 md:p-8 transition-shadow hover:shadow-md duration-300 ${!isNew ? 'rounded-b-2xl rounded-tr-2xl -mt-px relative z-10' : 'rounded-2xl'}`}>
+                        {validationSummary && (
+                            <Alert
+                                type="warning"
+                                showIcon
+                                className="mb-6 rounded-xl"
+                                message={validationSummary}
+                            />
+                        )}
                         {!currentLocaleEntry && !isNew && (
                             <Alert
                                 type="info"
@@ -341,7 +418,16 @@ function EntryEditorPage() {
                                 <Spin size="large" />
                             </div>
                         ) : (
-                            <Form form={form} layout="vertical" size="large" className="space-y-6">
+                            <Form
+                                form={form}
+                                layout="vertical"
+                                size="large"
+                                className="space-y-6"
+                                onValuesChange={() => {
+                                    setIsDirty(true);
+                                    setValidationSummary(null);
+                                }}
+                            >
                                 <SchemaForm definition={schema.definition} websiteId={websiteId} />
 
                                 {isNew && (

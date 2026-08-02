@@ -5,6 +5,7 @@ import { AuditOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { PageHeader } from '../shared/components/PageHeader';
+import { PageShell } from '../shared/components/PageShell';
 import { TableCard } from '../shared/components/TableCard';
 import { auditLogsApi } from '../features/audit-logs/api';
 import { websitesApi } from '../features/websites/api';
@@ -138,7 +139,7 @@ function AuditLogsPage() {
     ];
 
     return (
-        <div className="p-8 max-w-7xl mx-auto">
+        <PageShell>
             <PageHeader
                 title={
                     <span className="flex items-center gap-2">
@@ -196,6 +197,6 @@ function AuditLogsPage() {
                     showTotal: (total) => `${total} entries`,
                 }}
             />
-        </div>
+        </PageShell>
     );
 }

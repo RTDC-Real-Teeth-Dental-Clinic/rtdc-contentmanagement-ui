@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test:e2e": "playwright test",
+    "check:prod-bundle": "node scripts/check-prod-bundle.mjs",
+    "serve:e2e": "vite preview --host 127.0.0.1 --port 4173",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -30,6 +33,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
+    "@playwright/test": "^1.62.1",
     "@tanstack/router-devtools": "^1.166.11",
     "@tanstack/router-plugin": "^1.167.9",
     "@types/node": "^24.12.0",

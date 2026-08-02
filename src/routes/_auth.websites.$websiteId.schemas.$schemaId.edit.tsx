@@ -95,7 +95,7 @@ function EditSchemaPage() {
         <div className="min-h-screen bg-app-bg pb-12">
 
             {/* ── Sticky Header ───────────────────────────────────── */}
-            <div className="sticky top-0 z-20 backdrop-blur-md bg-white/80 border-b border-surface-border shadow-sm px-8 py-4 mb-8 flex items-center justify-between transition-all duration-300">
+            <div className="sticky top-0 z-20 backdrop-blur-md bg-white/80 border-b border-surface-border shadow-sm px-4 md:px-8 py-4 mb-6 md:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-all duration-300">
                 <div>
                     <button
                         onClick={() =>
@@ -131,10 +131,10 @@ function EditSchemaPage() {
                 </Button>
             </div>
 
-            <div className="px-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="px-4 md:px-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
                 {/* ── Main content (Form) ─────────────────────────────── */}
                 <div className="lg:col-span-8 xl:col-span-9">
-                    <div className="bg-white rounded-2xl border border-surface-border shadow-sm p-8 transition-shadow hover:shadow-md duration-300">
+                    <div className="bg-white rounded-2xl border border-surface-border shadow-sm p-4 md:p-8 transition-shadow hover:shadow-md duration-300">
 
                         {/* Identity Section */}
                         <div className="mb-6 pb-4 border-b border-surface-border">

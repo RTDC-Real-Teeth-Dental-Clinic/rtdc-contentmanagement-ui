@@ -32,6 +32,8 @@ import type { MediaAssetResponseDto, MediaFolderResponseDto } from '../features/
 import { useAppToast } from '../shared/hooks/useAppToast';
 import { useDeleteConfirm } from '../shared/hooks/useDeleteConfirm';
 import { useState, type ReactNode } from 'react';
+import { getApiErrorMessage } from '../shared/utils/apiError';
+import { copyToClipboard } from '../shared/utils/clipboard';
 
 const { Text } = Typography;
 const { Dragger } = Upload;
@@ -108,6 +110,7 @@ function MediaPage() {
     const [renameValue, setRenameValue] = useState('');
     const [moveAssetTarget, setMoveAssetTarget] = useState<MediaAssetResponseDto | null>(null);
     const [moveDestId, setMoveDestId] = useState<string | null | undefined>(undefined);
+    const [uploadingFileName, setUploadingFileName] = useState<string | null>(null);
 
     // ── Drag-and-drop state ────────────────────────────────────────────────
     const [dragItem, setDragItem] = useState<DragItem | null>(null);
@@ -150,8 +153,8 @@ function MediaPage() {
             setCreateFolderParentId(undefined);
             setNewFolderName('');
         },
-        onError: (err: { response?: { data?: { error?: string } } }) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to create folder.'),
+        onError: (err: unknown) =>
+            toast.error(getApiErrorMessage(err, 'Failed to create folder.')),
     });
 
     const renameFolderMutation = useMutation({
@@ -163,8 +166,8 @@ function MediaPage() {
             setRenameFolderTarget(null);
             setRenameValue('');
         },
-        onError: (err: { response?: { data?: { error?: string } } }) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to rename folder.'),
+        onError: (err: unknown) =>
+            toast.error(getApiErrorMessage(err, 'Failed to rename folder.')),
     });
 
     const deleteFolderMutation = useMutation({
@@ -175,8 +178,8 @@ function MediaPage() {
             if (selectedFolderId === id) setSelectedFolderId(null);
             toast.success('Folder deleted.');
         },
-        onError: (err: { response?: { data?: { error?: string } } }) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to delete folder.'),
+        onError: (err: unknown) =>
+            toast.error(getApiErrorMessage(err, 'Failed to delete folder.')),
     });
 
     const moveFolderMutation = useMutation({
@@ -189,8 +192,8 @@ function MediaPage() {
             }
             toast.success('Folder moved.');
         },
-        onError: (err: { response?: { data?: { error?: string } } }) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to move folder.'),
+        onError: (err: unknown) =>
+            toast.error(getApiErrorMessage(err, 'Failed to move folder.')),
     });
 
     const uploadMutation = useMutation({
@@ -201,7 +204,8 @@ function MediaPage() {
             invalidateFolders();
             toast.success('File uploaded.');
         },
-        onError: () => toast.error('Upload failed. Please try again.'),
+        onError: (err: unknown) => toast.error(getApiErrorMessage(err, 'Upload failed. Please try again.')),
+        onSettled: () => setUploadingFileName(null),
     });
 
     const deleteAssetMutation = useMutation({
@@ -299,10 +303,10 @@ function MediaPage() {
     // ── Render ─────────────────────────────────────────────────────────────
 
     return (
-        <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
+        <div className="flex flex-col md:flex-row min-h-[calc(100vh-4rem)] md:h-[calc(100vh-4rem)] md:overflow-hidden">
 
             {/* ── Folder tree sidebar ───────────────────────────────── */}
-            <aside className="w-56 shrink-0 bg-white border-r border-surface-border flex flex-col overflow-hidden">
+            <aside className="w-full md:w-56 shrink-0 bg-white border-b md:border-b-0 md:border-r border-surface-border flex flex-col overflow-hidden max-h-72 md:max-h-none">
                 <div className="flex items-center justify-between px-3 py-2.5 border-b border-surface-border">
                     <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">Folders</span>
                     <Tooltip title="New root folder">
@@ -379,10 +383,10 @@ function MediaPage() {
 
             {/* ── Content area ──────────────────────────────────────── */}
             <div className="flex-1 overflow-y-auto">
-                <div className="p-8">
+                <div className="p-4 md:p-8">
 
                     {/* Header */}
-                    <div className="flex items-start justify-between mb-6">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-6">
                         <div>
                             <h2 className="text-2xl font-bold text-gray-900 mb-1">
                                 {selectedFolder?.name ?? 'All Media'}
@@ -415,7 +419,11 @@ function MediaPage() {
                         <Dragger
                             multiple
                             showUploadList={false}
-                            beforeUpload={(file) => { uploadMutation.mutate({ file }); return false; }}
+                            beforeUpload={(file) => {
+                                setUploadingFileName(file.name);
+                                uploadMutation.mutate({ file });
+                                return false;
+                            }}
                             accept="image/*,.pdf,.mp4,.webm"
                             className="bg-transparent! border-0!"
                         >
@@ -429,7 +437,7 @@ function MediaPage() {
                                 {uploadMutation.isPending && (
                                     <div className="mt-3 flex items-center justify-center gap-2 text-xs text-muted">
                                         <span className="animate-spin inline-block w-3.5 h-3.5 border-2 border-primary/30 border-t-primary rounded-full" />
-                                        Uploading…
+                                        Uploading {uploadingFileName ?? 'file'}…
                                     </div>
                                 )}
                             </div>
@@ -493,9 +501,13 @@ function MediaPage() {
                                                 onConfirm: () => deleteAssetMutation.mutateAsync(asset.id),
                                             })
                                         }
-                                        onCopy={() => {
-                                            navigator.clipboard.writeText(asset.url);
-                                            toast.success('URL copied.');
+                                        onCopy={async () => {
+                                            try {
+                                                await copyToClipboard(asset.url);
+                                                toast.success('URL copied.');
+                                            } catch {
+                                                toast.error('Clipboard access was blocked. Copy the URL manually.');
+                                            }
                                         }}
                                         onMove={() => { setMoveAssetTarget(asset); setMoveDestId(undefined); }}
                                         onDragStart={() => handleDragStart({ type: 'asset', id: asset.id })}

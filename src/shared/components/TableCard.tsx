@@ -6,8 +6,8 @@ type TableCardProps<T extends object> = TableProps<T>;
 
 export function TableCard<T extends object>(props: TableCardProps<T>) {
     return (
-        <div className="bg-white rounded-xl border border-surface-border shadow-sm p-6">
-            <Table {...props} />
+        <div className="bg-white rounded-xl border border-surface-border shadow-sm p-3 md:p-6 overflow-hidden">
+            <Table {...props} scroll={{ x: 'max-content', ...props.scroll }} />
         </div>
     );
 }

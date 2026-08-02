@@ -17,6 +17,7 @@ import {
 } from '@ant-design/icons';
 import { schemasApi } from '../features/schemas/api';
 import { PageHeader } from '../shared/components/PageHeader';
+import { PageShell } from '../shared/components/PageShell';
 import { TableCard } from '../shared/components/TableCard';
 import { RowActions } from '../shared/components/RowActions';
 import { LoadingScreen } from '../shared/components/LoadingScreen';
@@ -138,7 +139,7 @@ function SchemasPage() {
     if (isPending) return <LoadingScreen />;
 
     return (
-        <div className="p-8">
+        <PageShell maxWidth="none">
             <PageHeader
                 title="Content Types"
                 subtitle={`${schemas?.length ?? 0} ${(schemas?.length ?? 0) === 1 ? 'schema' : 'schemas'} defined`}
@@ -187,6 +188,6 @@ function SchemasPage() {
                 }}
                 pagination={false}
             />
-        </div>
+        </PageShell>
     );
 }

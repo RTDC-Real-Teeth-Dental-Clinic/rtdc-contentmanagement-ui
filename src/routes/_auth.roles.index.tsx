@@ -29,6 +29,7 @@ import {
 } from '@ant-design/icons';
 import { useState } from 'react';
 import { PageHeader } from '../shared/components/PageHeader';
+import { PageShell } from '../shared/components/PageShell';
 import { TableCard } from '../shared/components/TableCard';
 import { RowActions } from '../shared/components/RowActions';
 import { ActionModal } from '../shared/components/ActionModal';
@@ -51,7 +52,7 @@ function RolesPage() {
     const [activeTab, setActiveTab] = useState<'roles' | 'users'>('roles');
 
     return (
-        <div className="p-8 max-w-6xl mx-auto">
+        <PageShell maxWidth="6xl">
             <PageHeader
                 title="Roles & Access Control"
                 subtitle="Define roles and manage administrator accounts"
@@ -80,7 +81,7 @@ function RolesPage() {
                     },
                 ]}
             />
-        </div>
+        </PageShell>
     );
 }
 

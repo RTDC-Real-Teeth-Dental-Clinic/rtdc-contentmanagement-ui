@@ -13,6 +13,7 @@ import {
     Empty,
 } from 'antd';
 import { PageHeader } from '../shared/components/PageHeader';
+import { PageShell } from '../shared/components/PageShell';
 import { TableCard } from '../shared/components/TableCard';
 import { RowActions } from '../shared/components/RowActions';
 import { LoadingScreen } from '../shared/components/LoadingScreen';
@@ -188,7 +189,7 @@ function ContentTablePage() {
     }
 
     return (
-        <div className="p-8">
+        <PageShell maxWidth="none">
 
             {/* ── Page header ───────────────────────────────────────── */}
             <PageHeader
@@ -260,6 +261,6 @@ function ContentTablePage() {
                 }}
                 scroll={{ x: 'max-content' }}
             />
-        </div>
+        </PageShell>
     );
 }

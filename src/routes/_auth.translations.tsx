@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import {
     Button,
     Form,
@@ -11,6 +10,7 @@ import {
     Tabs,
 } from 'antd';
 import { PageHeader } from '../shared/components/PageHeader';
+import { PageShell } from '../shared/components/PageShell';
 import { TableCard } from '../shared/components/TableCard';
 import { RowActions } from '../shared/components/RowActions';
 import { ActionModal } from '../shared/components/ActionModal';
@@ -33,16 +33,10 @@ import type {
     LocaleResponseDto,
     UpdateLocaleDto,
 } from '../features/locales/types';
+import { getApiErrorMessage } from '../shared/utils/apiError';
 
 const { Text } = Typography;
 const { Search } = Input;
-
-function getApiErrorMessage(err: unknown, fallback: string) {
-    if (isAxiosError<{ error?: string }>(err)) {
-        return err.response?.data?.error ?? fallback;
-    }
-    return fallback;
-}
 
 export const Route = createFileRoute('/_auth/translations')({
     component: TranslationsPage,
@@ -56,7 +50,7 @@ function TranslationsPage() {
     const [createLocaleOpen, setCreateLocaleOpen] = useState(false);
 
     return (
-        <div className="p-8 max-w-6xl mx-auto">
+        <PageShell maxWidth="6xl">
             <PageHeader
                 title="Translations"
                 subtitle="Manage application languages and translation strings"
@@ -113,7 +107,7 @@ function TranslationsPage() {
                     },
                 ]}
             />
-        </div>
+        </PageShell>
     );
 }
 
