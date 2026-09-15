@@ -12,6 +12,7 @@ import { Avatar, Tooltip } from 'antd';
 import { PictureOutlined, FileOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { mediaApi } from '../../features/media/api';
+import { publicMediaUrl } from '../../features/media/publicUrl';
 
 // ── shared styles ─────────────────────────────────────────────────────────────
 
@@ -62,7 +63,7 @@ function SingleAssetAvatar({ assetId, websiteId, fallbackLetter }: SingleAssetAv
                 <Avatar
                     size={AVATAR_SIZE}
                     shape="square"
-                    src={asset.url}
+                    src={publicMediaUrl(asset.id)}
                     style={baseStyle}
                 />
             ) : (

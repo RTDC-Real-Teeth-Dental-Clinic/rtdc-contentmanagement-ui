@@ -81,7 +81,7 @@ function RoleEditPage() {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['roles'] });
             toast.success('Role updated successfully.');
-            navigate({ to: '/roles/' });
+            navigate({ to: '/roles' });
         },
         onError: () => toast.error('Failed to save role.'),
     });
@@ -196,7 +196,7 @@ function RoleEditPage() {
                 actions={
                     <Button
                         icon={<ArrowLeftOutlined />}
-                        onClick={() => navigate({ to: '/roles/' })}
+                        onClick={() => navigate({ to: '/roles' })}
                     >
                         Back
                     </Button>
@@ -240,7 +240,7 @@ function RoleEditPage() {
                 </div>
 
                 <div className="flex justify-end gap-3">
-                    <Button onClick={() => navigate({ to: '/roles/' })}>Cancel</Button>
+                    <Button onClick={() => navigate({ to: '/roles' })}>Cancel</Button>
                     <Button
                         type="primary"
                         icon={<SaveOutlined />}

@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { mediaApi } from '../../features/media/api';
 import type { MediaAssetResponseDto, MediaFolderResponseDto } from '../../features/media/types';
+import { publicMediaUrl } from '../../features/media/publicUrl';
 import {
     AlignCenterOutlined,
     AlignLeftOutlined,
@@ -121,7 +122,7 @@ function ImagePicker({ websiteId, open, onClose, onInsert }: ImagePickerProps) {
 
     const handleConfirm = () => {
         if (!selected) return;
-        onInsert(selected.url, altText || selected.fileName);
+        onInsert(publicMediaUrl(selected.id), altText || selected.fileName);
         setSelected(null);
         setAltText('');
         setBreadcrumb([{ id: null, name: 'Root' }]);
@@ -202,7 +203,7 @@ function ImagePicker({ websiteId, open, onClose, onInsert }: ImagePickerProps) {
                                         ].join(' ')}
                                         style={{ aspectRatio: '1 / 1' }}
                                     >
-                                        <img src={asset.url} alt={asset.fileName} className="w-full h-full object-cover" loading="lazy" />
+                                        <img src={publicMediaUrl(asset.id)} alt={asset.fileName} className="w-full h-full object-cover" loading="lazy" />
                                         {selected?.id === asset.id && (
                                             <div className="absolute inset-0 bg-blue-500/10 flex items-start justify-end p-1">
                                                 <CheckCircleFilled className="text-blue-500 text-base drop-shadow" />

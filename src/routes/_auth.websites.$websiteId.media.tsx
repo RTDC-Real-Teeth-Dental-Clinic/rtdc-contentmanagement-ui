@@ -28,6 +28,7 @@ import {
     PlusOutlined,
 } from '@ant-design/icons';
 import { mediaApi } from '../features/media/api';
+import { publicMediaAbsoluteUrl, publicMediaUrl } from '../features/media/publicUrl';
 import type { MediaAssetResponseDto, MediaFolderResponseDto } from '../features/media/types';
 import { useAppToast } from '../shared/hooks/useAppToast';
 import { useDeleteConfirm } from '../shared/hooks/useDeleteConfirm';
@@ -489,9 +490,13 @@ function MediaPage() {
                                                 onConfirm: () => deleteAssetMutation.mutateAsync(asset.id),
                                             })
                                         }
-                                        onCopy={() => {
-                                            navigator.clipboard.writeText(asset.url);
-                                            toast.success('URL copied.');
+                                        onCopy={async () => {
+                                            try {
+                                                await navigator.clipboard.writeText(publicMediaAbsoluteUrl(asset.id));
+                                                toast.success('URL copied.');
+                                            } catch {
+                                                toast.error('Clipboard access was blocked. Copy the URL manually.');
+                                            }
                                         }}
                                         onMove={() => { setMoveAssetTarget(asset); setMoveDestId(undefined); }}
                                         onDragStart={() => handleDragStart({ type: 'asset', id: asset.id })}
@@ -854,9 +859,9 @@ function AssetCard({
             {isImage(asset.contentType) ? (
                 <div className="h-32 overflow-hidden bg-app-bg flex items-center justify-center">
                     <Image
-                        src={asset.url}
+                        src={publicMediaUrl(asset.id)}
                         alt={asset.fileName}
-                        preview={{ src: asset.url }}
+                        preview={{ src: publicMediaUrl(asset.id) }}
                         height={128}
                         style={{ objectFit: 'cover', width: '100%' }}
                     />

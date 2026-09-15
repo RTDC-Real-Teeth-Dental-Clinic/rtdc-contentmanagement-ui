@@ -23,6 +23,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { mediaApi } from '../../features/media/api';
 import type { MediaAssetResponseDto, MediaFolderResponseDto } from '../../features/media/types';
+import { publicMediaUrl } from '../../features/media/publicUrl';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -66,7 +67,7 @@ function SelectedPreview({ assets, multi, onRemove, onOpen, disabled }: Selected
                 {assets.map((asset) => (
                     <div key={asset.id} className="relative group w-20 h-20 rounded-lg border border-surface-border overflow-hidden bg-gray-50 shrink-0">
                         {isImage(asset) ? (
-                            <img src={asset.url} alt={asset.fileName} className="w-full h-full object-cover" loading="lazy" />
+                            <img src={publicMediaUrl(asset.id)} alt={asset.fileName} className="w-full h-full object-cover" loading="lazy" />
                         ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-gray-400 p-1">
                                 <FileOutlined className="text-xl" />
@@ -151,7 +152,7 @@ function AssetThumb({ asset, selected, onClick }: { asset: MediaAssetResponseDto
             style={{ aspectRatio: '1 / 1' }}
         >
             {isImage(asset) ? (
-                <img src={asset.url} alt={asset.fileName} className="w-full h-full object-cover" loading="lazy" />
+                <img src={publicMediaUrl(asset.id)} alt={asset.fileName} className="w-full h-full object-cover" loading="lazy" />
             ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-gray-400 p-2">
                     <FileOutlined className="text-[1.75rem]" />
