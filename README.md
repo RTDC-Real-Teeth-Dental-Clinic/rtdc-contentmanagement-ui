@@ -71,3 +71,15 @@ export default defineConfig([
   },
 ])
 ```
+
+## Translation editor regression tests
+
+Run `npm test` for component interaction tests and `npm run test:types` to type-check the tests.
+The suite renders the editor, real Ant Design forms/dialogs, and relation controls with mocked API calls.
+It covers language selection, publish/update/unpublish confirmations, keyboard saves, missing translations,
+metadata, relation linking/unlinking, and language locks during pending or failed actions. Assertions verify
+that requests target the selected translation and that the original translation stays unchanged.
+
+Existing entries open in their own language; new entries start in the website's default language.
+Publishing confirmations show the language name and code. A missing translation has no inherited metadata
+or editable relations until it has been saved. These jsdom tests check behavior, not browser layout.

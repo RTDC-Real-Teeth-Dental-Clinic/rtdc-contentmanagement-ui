@@ -1,5 +1,5 @@
 // Profile page — lets the signed-in user update their display info and password.
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Form, Input, Button, Typography, Spin, Tooltip } from 'antd';
 import {
@@ -13,6 +13,7 @@ import {
     CameraOutlined,
 } from '@ant-design/icons';
 import { useEffect, useRef } from 'react';
+import { useAuth } from '../core/auth/AuthContext';
 import { authApi } from '../features/auth/api';
 import { useAppToast } from '../shared/hooks/useAppToast';
 import type { UpdateProfileDto, ChangePasswordDto } from '../features/auth/types';
@@ -45,6 +46,8 @@ function formatDate(iso: string) {
 
 function ProfilePage() {
     const qc = useQueryClient();
+    const { logout } = useAuth();
+    const navigate = useNavigate();
     const toast = useAppToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -73,7 +76,10 @@ function ProfilePage() {
         mutationFn: (dto: ChangePasswordDto) => authApi.changePassword(dto),
         onSuccess: () => {
             passwordForm.resetFields();
-            toast.success('Password changed successfully.');
+            logout();
+            qc.clear();
+            toast.success('Password changed. Please sign in again.');
+            navigate({ to: '/login' });
         },
         onError: (err: unknown) => {
             const msg =

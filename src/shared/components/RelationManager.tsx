@@ -18,6 +18,7 @@
 import { useMemo } from 'react';
 import {
     Avatar,
+    Button,
     List,
     Select,
     Space,
@@ -25,7 +26,7 @@ import {
     Tag,
     Typography,
 } from 'antd';
-import { LinkOutlined, UserOutlined } from '@ant-design/icons';
+import { CloseOutlined, LinkOutlined, UserOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { contentApi } from '../../features/entries/api';
 import type { RelationType } from '../../features/relations/types';
@@ -58,6 +59,8 @@ export interface RelationManagerProps {
     siteSlug: string;
     parentSchemaSlug: string;
     parentId: string;
+    locale: string;
+    disabled?: boolean;
     /** Field name used as the relation key, e.g. "authors", "tags". */
     relationName: string;
     relationType: RelationType;
@@ -73,6 +76,8 @@ export function RelationManager({
     siteSlug,
     parentSchemaSlug,
     parentId,
+    locale,
+    disabled = false,
     relationName,
     relationType,
     targetSchemaSlug,
@@ -85,7 +90,7 @@ export function RelationManager({
         siteSlug,
         parentSchemaSlug,
         parentId,
-            relationName,
+        relationName,
     );
 
     const linked = useMemo(() => relationsQuery.data ?? [], [relationsQuery.data]);
@@ -93,11 +98,11 @@ export function RelationManager({
 
     // ── Step 2: fetch all entries from the target Content-Type ──────────────
     const { data: targetPage, isPending: targetLoading } = useQuery({
-        queryKey: ['relation-candidates', siteSlug, targetSchemaSlug],
+        queryKey: ['relation-candidates', siteSlug, targetSchemaSlug, locale],
         queryFn: () =>
             contentApi.getEntries(siteSlug, targetSchemaSlug, {
                 pageSize: 100,
-                locale: 'en',
+                locale,
             }),
         enabled: Boolean(siteSlug && targetSchemaSlug),
         staleTime: 30_000,
@@ -116,6 +121,7 @@ export function RelationManager({
     // ── Handlers ────────────────────────────────────────────────────────────
 
     const handleSelect = (childId: string) => {
+        if (disabled) return;
         // one-to-one: atomically replace — unlink current first, then link new
         if (!isMulti && linked.length > 0) {
             unlinkMutation.mutate(linked[0].id, {
@@ -135,6 +141,7 @@ export function RelationManager({
     };
 
     const handleUnlink = (relationId: string) => {
+        if (disabled) return;
         unlinkMutation.mutate(relationId, {
             onError: () => toast.error('Failed to unlink entry. Please try again.'),
         });
@@ -189,6 +196,7 @@ export function RelationManager({
                 onSelect={(childId: string | null) => childId && handleSelect(childId)}
                 loading={targetLoading || linkMutation.isPending}
                 disabled={
+                    disabled ||
                     (!isMulti && linked.length > 0 && !unlinkMutation.isPending) ||
                     linkMutation.isPending
                 }
@@ -223,7 +231,7 @@ export function RelationManager({
                             {linked.map((r) => (
                                 <Tag
                                     key={r.id}
-                                    closable
+                                    closable={!disabled}
                                     color="blue"
                                     onClose={(e) => { e.preventDefault(); handleUnlink(r.id); }}
                                     icon={<LinkOutlined />}
@@ -243,15 +251,14 @@ export function RelationManager({
                                     <List.Item
                                         style={{ paddingLeft: 0, paddingRight: 0 }}
                                         actions={[
-                                            <Tag
+                                            <Button
                                                 key="unlink"
-                                                color="default"
-                                                closable
-                                                onClose={(e) => {
-                                                    e.preventDefault();
-                                                    handleUnlink(r.id);
-                                                }}
-                                                className="cursor-pointer"
+                                                type="text"
+                                                size="small"
+                                                aria-label={`Unlink ${label} from ${locale.toUpperCase()}`}
+                                                icon={<CloseOutlined aria-hidden="true" />}
+                                                disabled={disabled || unlinkMutation.isPending}
+                                                onClick={() => handleUnlink(r.id)}
                                             />
 
                                         ]}
