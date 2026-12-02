@@ -202,7 +202,8 @@ function MediaPage() {
             invalidateFolders();
             toast.success('File uploaded.');
         },
-        onError: () => toast.error('Upload failed. Please try again.'),
+        onError: (err: { response?: { data?: { error?: string } } }) =>
+            toast.error(err.response?.data?.error ?? 'Upload failed. Please try again.'),
     });
 
     const deleteAssetMutation = useMutation({
@@ -413,7 +414,7 @@ function MediaPage() {
                             multiple
                             showUploadList={false}
                             beforeUpload={(file) => { uploadMutation.mutate({ file }); return false; }}
-                            accept="image/*,.pdf,.mp4,.webm"
+                            accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.mp4,.webm"
                             className="bg-transparent! border-0!"
                         >
                             <div className="py-6">
@@ -422,7 +423,7 @@ function MediaPage() {
                                     Click or drag files to upload
                                     {selectedFolder && <span className="text-primary"> into {selectedFolder.name}</span>}
                                 </p>
-                                <p className="text-muted text-xs mt-1">JPEG, PNG, WebP, GIF, SVG, PDF, MP4, WebM · Max 20 MB</p>
+                                <p className="text-muted text-xs mt-1">JPEG, PNG, WebP, GIF, PDF, MP4, WebM · Max 20 MB</p>
                                 {uploadMutation.isPending && (
                                     <div className="mt-3 flex items-center justify-center gap-2 text-xs text-muted">
                                         <span className="animate-spin inline-block w-3.5 h-3.5 border-2 border-primary/30 border-t-primary rounded-full" />
