@@ -8,7 +8,7 @@ import type {
 export const localesApi = {
   getAll: () =>
     adminClient
-      .get<LocaleResponseDto[]>("/api/admin/locales")
+      .get<LocaleResponseDto[]>("/api/locales")
       .then((r) => r.data),
 
   create: (dto: CreateLocaleDto) =>

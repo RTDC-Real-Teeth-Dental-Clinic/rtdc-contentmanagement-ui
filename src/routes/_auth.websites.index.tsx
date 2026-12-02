@@ -200,9 +200,14 @@ function WebsitesPage() {
                             }
                             onRegen={() => regenMutation.mutate(site.id)}
                             regenLoading={regenMutation.isPending && regenMutation.variables === site.id}
-                            onCopyKey={() => {
-                                navigator.clipboard.writeText(site.apiKey);
-                                toast.success('The API key has been copied to your clipboard.');
+                            onCopyKey={async () => {
+                                try {
+                                    const { apiKey } = await websitesApi.getApiKey(site.id);
+                                    await navigator.clipboard.writeText(apiKey);
+                                    toast.success('The API key has been copied to your clipboard.');
+                                } catch {
+                                    toast.error('You could not access the API key.');
+                                }
                             }}
                         />
                     ))}
@@ -339,6 +344,8 @@ function SiteCard({
     regenLoading: boolean;
     onCopyKey: () => void;
 }) {
+    const claims = useJwtClaims();
+    const canManageKeys = claims['role'] === 'Super Admin' && !claims['websiteId'];
     return (
         <div
             className="bg-white rounded-xl border border-surface-border shadow-sm p-5 cursor-pointer group transition-all duration-150 hover:shadow-md hover:border-primary/25"
@@ -406,15 +413,15 @@ function SiteCard({
                 />
             </div>
 
-            {/* API key section */}
-            <div
+            {/* API keys are fetched only on explicit request by Super Admins. */}
+            {canManageKeys && <div
                 className="border-t border-surface-border pt-3"
                 onClick={(e) => e.stopPropagation()}
             >
                 <p className="text-[11px] text-muted font-medium mb-1.5">API Key</p>
                 <div className="flex items-center gap-1.5">
                     <code className="text-[11px] bg-app-bg rounded-md px-2 py-1 flex-1 truncate text-muted font-mono">
-                        {site.apiKey}
+                        Hidden — copy when needed
                     </code>
                     <Tooltip title="Copy key">
                         <Button
@@ -434,7 +441,7 @@ function SiteCard({
                         />
                     </Tooltip>
                 </div>
-            </div>
+            </div>}
 
             <p className="text-[11px] text-muted mt-3">
                 Created {new Date(site.createdAt).toLocaleDateString()}

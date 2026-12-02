@@ -158,13 +158,6 @@ function ApiExplorerPage() {
     );
     const [apiKey, setApiKey] = useState<string>('');
 
-    // Pre-fill API key from website once loaded
-    const [apiKeyPrefilled, setApiKeyPrefilled] = useState(false);
-    if (website && !apiKeyPrefilled) {
-        setApiKey(website.apiKey);
-        setApiKeyPrefilled(true);
-    }
-
     // ── Selected endpoint ─────────────────────────────────────────────────
     const [activeEndpoint, setActiveEndpoint] = useState<Endpoint | null>(null);
     const [request, setRequest] = useState<RequestState>({

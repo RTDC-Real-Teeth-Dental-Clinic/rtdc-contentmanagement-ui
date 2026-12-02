@@ -14,7 +14,6 @@ export function useRelations(
   siteSlug: string,
   parentSchemaSlug: string,
   parentId: string,
-  apiKey: string,
   relationName: string,
 ) {
   const qc = useQueryClient();
@@ -30,7 +29,7 @@ export function useRelations(
   const query = useQuery({
     queryKey,
     queryFn: () =>
-      relationsApi.list(siteSlug, parentSchemaSlug, parentId, apiKey, {
+      relationsApi.list(siteSlug, parentSchemaSlug, parentId, {
         relationName,
       }),
     enabled: Boolean(parentId && siteSlug && parentSchemaSlug),
@@ -39,7 +38,7 @@ export function useRelations(
   // ── Link (create) ────────────────────────────────────────────────
   const linkMutation = useMutation({
     mutationFn: (dto: CreateRelationBodyDto) =>
-      relationsApi.create(siteSlug, parentSchemaSlug, parentId, dto, apiKey),
+      relationsApi.create(siteSlug, parentSchemaSlug, parentId, dto),
 
     onMutate: async (dto) => {
       await qc.cancelQueries({ queryKey });
@@ -78,7 +77,6 @@ export function useRelations(
         parentSchemaSlug,
         parentId,
         relationId,
-        apiKey,
       ),
 
     onMutate: async (relationId) => {

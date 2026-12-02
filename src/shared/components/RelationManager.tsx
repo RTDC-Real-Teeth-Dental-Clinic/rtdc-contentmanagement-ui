@@ -58,7 +58,6 @@ export interface RelationManagerProps {
     siteSlug: string;
     parentSchemaSlug: string;
     parentId: string;
-    apiKey: string;
     /** Field name used as the relation key, e.g. "authors", "tags". */
     relationName: string;
     relationType: RelationType;
@@ -74,7 +73,6 @@ export function RelationManager({
     siteSlug,
     parentSchemaSlug,
     parentId,
-    apiKey,
     relationName,
     relationType,
     targetSchemaSlug,
@@ -87,8 +85,7 @@ export function RelationManager({
         siteSlug,
         parentSchemaSlug,
         parentId,
-        apiKey,
-        relationName,
+            relationName,
     );
 
     const linked = useMemo(() => relationsQuery.data ?? [], [relationsQuery.data]);
@@ -98,7 +95,7 @@ export function RelationManager({
     const { data: targetPage, isPending: targetLoading } = useQuery({
         queryKey: ['relation-candidates', siteSlug, targetSchemaSlug],
         queryFn: () =>
-            contentApi.getEntries(siteSlug, targetSchemaSlug, apiKey, {
+            contentApi.getEntries(siteSlug, targetSchemaSlug, {
                 pageSize: 100,
                 locale: 'en',
             }),

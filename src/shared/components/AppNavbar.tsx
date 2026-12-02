@@ -31,12 +31,12 @@ export function AppNavbar() {
             onClick: () => navigate({ to: '/profile' }),
         },
         { type: 'divider' as const },
-        {
+        ...(isSuperAdmin ? [{
             key: 'translations',
             icon: <TranslationOutlined />,
             label: 'Manage Locales',
             onClick: () => navigate({ to: '/translations' }),
-        },
+        }] : []),
         ...(isSuperAdmin ? [{
             key: 'roles',
             icon: <SafetyCertificateOutlined />,

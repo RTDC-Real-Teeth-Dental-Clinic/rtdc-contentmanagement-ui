@@ -1,4 +1,4 @@
-import { makeContentClient } from "../../core/api/contentClient";
+import { adminClient } from "../../core/api/adminClient";
 import type {
   ContentEntryResponseDto,
   PagedContentResultDto,
@@ -11,7 +11,6 @@ export const contentApi = {
   getEntries: (
     siteSlug: string,
     schemaSlug: string,
-    apiKey: string,
     params: {
       page?: number;
       pageSize?: number;
@@ -19,9 +18,9 @@ export const contentApi = {
       status?: string;
     },
   ) => {
-    const client = makeContentClient(apiKey);
+    const client = adminClient;
     return client
-      .get<PagedContentResultDto>(`/api/${siteSlug}/${schemaSlug}`, { params })
+      .get<PagedContentResultDto>(`/api/admin/content/${siteSlug}/${schemaSlug}`, { params })
       .then((r) => r.data);
   },
 
@@ -29,11 +28,10 @@ export const contentApi = {
     siteSlug: string,
     schemaSlug: string,
     id: string,
-    apiKey: string,
   ) => {
-    const client = makeContentClient(apiKey);
+    const client = adminClient;
     return client
-      .get<ContentEntryResponseDto>(`/api/${siteSlug}/${schemaSlug}/${id}`)
+      .get<ContentEntryResponseDto>(`/api/admin/content/${siteSlug}/${schemaSlug}/${id}`)
       .then((r) => r.data);
   },
 
@@ -41,11 +39,10 @@ export const contentApi = {
     siteSlug: string,
     schemaSlug: string,
     dto: CreateContentEntryDto,
-    apiKey: string,
   ) => {
-    const client = makeContentClient(apiKey);
+    const client = adminClient;
     return client
-      .post<ContentEntryResponseDto>(`/api/${siteSlug}/${schemaSlug}`, dto)
+      .post<ContentEntryResponseDto>(`/api/admin/content/${siteSlug}/${schemaSlug}`, dto)
       .then((r) => r.data);
   },
 
@@ -54,11 +51,10 @@ export const contentApi = {
     schemaSlug: string,
     id: string,
     dto: UpdateContentEntryDto,
-    apiKey: string,
   ) => {
-    const client = makeContentClient(apiKey);
+    const client = adminClient;
     return client
-      .put<ContentEntryResponseDto>(`/api/${siteSlug}/${schemaSlug}/${id}`, dto)
+      .put<ContentEntryResponseDto>(`/api/admin/content/${siteSlug}/${schemaSlug}/${id}`, dto)
       .then((r) => r.data);
   },
 
@@ -66,10 +62,9 @@ export const contentApi = {
     siteSlug: string,
     schemaSlug: string,
     id: string,
-    apiKey: string,
   ) => {
-    const client = makeContentClient(apiKey);
-    return client.delete(`/api/${siteSlug}/${schemaSlug}/${id}`);
+    const client = adminClient;
+    return client.delete(`/api/admin/content/${siteSlug}/${schemaSlug}/${id}`);
   },
 
   createLocalization: (
@@ -77,12 +72,11 @@ export const contentApi = {
     schemaSlug: string,
     id: string,
     dto: CreateLocalizationDto,
-    apiKey: string,
   ) => {
-    const client = makeContentClient(apiKey);
+    const client = adminClient;
     return client
       .post<ContentEntryResponseDto>(
-        `/api/${siteSlug}/${schemaSlug}/${id}/localizations`,
+        `/api/admin/content/${siteSlug}/${schemaSlug}/${id}/localizations`,
         dto,
       )
       .then((r) => r.data);
@@ -92,29 +86,13 @@ export const contentApi = {
     siteSlug: string,
     schemaSlug: string,
     id: string,
-    apiKey: string,
   ) => {
-    const client = makeContentClient(apiKey);
+    const client = adminClient;
     return client
       .get<
         ContentEntryResponseDto[]
-      >(`/api/${siteSlug}/${schemaSlug}/${id}/localizations`)
+      >(`/api/admin/content/${siteSlug}/${schemaSlug}/${id}/localizations`)
       .then((r) => r.data);
   },
 
-  getBySlug: (
-    siteSlug: string,
-    schemaSlug: string,
-    slug: string,
-    apiKey: string,
-    params?: { include?: string; locale?: string },
-  ) => {
-    const client = makeContentClient(apiKey);
-    return client
-      .get<ContentEntryResponseDto>(
-        `/api/${siteSlug}/${schemaSlug}/by-slug/${slug}`,
-        { params },
-      )
-      .then((r) => r.data);
-  },
 };

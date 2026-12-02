@@ -29,6 +29,9 @@ export const websitesApi = {
 
   delete: (id: string) => adminClient.delete(`/api/admin/websites/${id}`),
 
+  getApiKey: (id: string) =>
+    adminClient.get<{ apiKey: string }>(`/api/admin/websites/${id}/api-key`).then((r) => r.data),
+
   regenerateKey: (id: string) =>
     adminClient
       .post<{ apiKey: string }>(`/api/admin/websites/${id}/regenerate-key`)

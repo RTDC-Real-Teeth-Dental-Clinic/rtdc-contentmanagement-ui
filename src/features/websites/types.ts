@@ -3,7 +3,6 @@ export interface WebsiteResponseDto {
   id: string;
   name: string;
   slug: string;
-  apiKey: string;
   defaultLocale: string;
   supportedLocales: string[];
   createdAt: string;

@@ -87,7 +87,7 @@ function EntryEditorPage() {
     const { data: entry, isPending: entryLoading } = useQuery({
         queryKey: ['entry', entryId],
         queryFn: () =>
-            contentApi.getEntry(website!.slug, schema!.slug, entryId, website!.apiKey),
+            contentApi.getEntry(website!.slug, schema!.slug, entryId),
         enabled: !isNew && !!website && !!schema,
     });
 
@@ -95,7 +95,7 @@ function EntryEditorPage() {
     const { data: localizations } = useQuery({
         queryKey: ['localizations', entryId],
         queryFn: () =>
-            contentApi.getLocalizations(website!.slug, schema!.slug, entryId, website!.apiKey),
+            contentApi.getLocalizations(website!.slug, schema!.slug, entryId),
         enabled: !isNew && !!website && !!schema,
     });
 
@@ -122,7 +122,7 @@ function EntryEditorPage() {
 
     const createMutation = useMutation({
         mutationFn: (values: { data: Record<string, unknown>; status: ContentStatus }) =>
-            contentApi.create(website!.slug, schema!.slug, { ...values, locale: activeLocale }, website!.apiKey),
+            contentApi.create(website!.slug, schema!.slug, { ...values, locale: activeLocale }),
         onSuccess: (created) => {
             setDirty(false);
             qc.invalidateQueries({ queryKey: ['content', websiteId, schemaId] });
@@ -142,7 +142,6 @@ function EntryEditorPage() {
                 schema!.slug,
                 currentLocaleEntry!.id,
                 values,
-                website!.apiKey
             ),
         onSuccess: () => {
             setDirty(false);
@@ -164,7 +163,6 @@ function EntryEditorPage() {
                 schema!.slug,
                 entry!.id,
                 { data: entry!.data, status },
-                website!.apiKey,
             ),
         onSuccess: (_data, status) => {
             qc.invalidateQueries({ queryKey: ['entry', entryId] });
@@ -186,7 +184,6 @@ function EntryEditorPage() {
                 schema!.slug,
                 entry!.id,
                 { ...values, locale: activeLocale },
-                website!.apiKey
             ),
         onSuccess: () => {
             setDirty(false);
@@ -465,7 +462,6 @@ function EntryEditorPage() {
                                                 siteSlug={website!.slug}
                                                 parentSchemaSlug={schema.slug}
                                                 parentId={entry.id}
-                                                apiKey={website!.apiKey}
                                                 relationName={f.name}
                                                 relationType={f.relationType ?? 'one-to-many'}
                                                 targetSchemaSlug={f.targetSchemaSlug!}

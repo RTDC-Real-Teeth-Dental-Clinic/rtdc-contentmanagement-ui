@@ -1,4 +1,4 @@
-import { makeContentClient } from "../../core/api/contentClient";
+import { adminClient } from "../../core/api/adminClient";
 import type {
   RelationItemDto,
   RelationResponseDto,
@@ -14,12 +14,11 @@ export const relationsApi = {
     siteSlug: string,
     schemaSlug: string,
     parentId: string,
-    apiKey: string,
     params?: { relationName?: string },
   ): Promise<RelationItemDto[]> =>
-    makeContentClient(apiKey)
+    adminClient
       .get<RelationItemDto[]>(
-        `/api/${siteSlug}/${schemaSlug}/${parentId}/relations`,
+        `/api/admin/content/${siteSlug}/${schemaSlug}/${parentId}/relations`,
         { params },
       )
       .then((r) => r.data),
@@ -33,11 +32,10 @@ export const relationsApi = {
     schemaSlug: string,
     parentId: string,
     dto: CreateRelationBodyDto,
-    apiKey: string,
   ): Promise<RelationResponseDto> =>
-    makeContentClient(apiKey)
+    adminClient
       .post<RelationResponseDto>(
-        `/api/${siteSlug}/${schemaSlug}/${parentId}/relations`,
+        `/api/admin/content/${siteSlug}/${schemaSlug}/${parentId}/relations`,
         dto,
       )
       .then((r) => r.data),
@@ -51,11 +49,10 @@ export const relationsApi = {
     schemaSlug: string,
     parentId: string,
     relationId: string,
-    apiKey: string,
   ): Promise<void> =>
-    makeContentClient(apiKey)
+    adminClient
       .delete(
-        `/api/${siteSlug}/${schemaSlug}/${parentId}/relations/${relationId}`,
+        `/api/admin/content/${siteSlug}/${schemaSlug}/${parentId}/relations/${relationId}`,
       )
       .then(() => undefined),
 };
