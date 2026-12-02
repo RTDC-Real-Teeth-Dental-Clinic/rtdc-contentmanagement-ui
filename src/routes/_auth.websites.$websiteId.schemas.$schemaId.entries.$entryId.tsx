@@ -1,5 +1,5 @@
 // Entry editor: create or edit a content entry with localization tabs
-import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, useParams, useNavigate, useBlocker } from '@tanstack/react-router';
 import {
     useQuery,
     useMutation,
@@ -15,14 +15,18 @@ import {
     Space,
     Tag,
     Alert,
+    Modal,
+    App,
+    Tooltip,
 } from 'antd';
 import {
     SaveOutlined,
     ArrowLeftOutlined,
     SendOutlined,
     EyeInvisibleOutlined,
+    ExclamationCircleFilled,
 } from '@ant-design/icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { schemasApi } from '../features/schemas/api';
 import { websitesApi } from '../features/websites/api';
 import { contentApi } from '../features/entries/api';
@@ -51,8 +55,23 @@ function EntryEditorPage() {
     const qc = useQueryClient();
     const toast = useAppToast();
     const deleteConfirm = useDeleteConfirm();
+    const { modal } = App.useApp();
     const [activeLocale, setActiveLocale] = useState('en');
     const [form] = Form.useForm();
+    const [isDirty, setIsDirty] = useState(false);
+    const isDirtyRef = useRef(false);
+
+    const setDirty = useCallback((dirty: boolean) => {
+        isDirtyRef.current = dirty;
+        setIsDirty(dirty);
+    }, []);
+
+    // Blocker for TanStack Router navigation and browser beforeunload
+    const blocker = useBlocker({
+        shouldBlockFn: () => isDirtyRef.current,
+        enableBeforeUnload: () => isDirtyRef.current,
+        withResolver: true,
+    });
 
     const { data: website } = useQuery({
         queryKey: ['websites', websiteId],
@@ -105,6 +124,7 @@ function EntryEditorPage() {
         mutationFn: (values: { data: Record<string, unknown>; status: ContentStatus }) =>
             contentApi.create(website!.slug, schema!.slug, { ...values, locale: activeLocale }, website!.apiKey),
         onSuccess: (created) => {
+            setDirty(false);
             qc.invalidateQueries({ queryKey: ['content', websiteId, schemaId] });
             toast.success('The new entry has been created successfully.');
             navigate({
@@ -125,6 +145,7 @@ function EntryEditorPage() {
                 website!.apiKey
             ),
         onSuccess: () => {
+            setDirty(false);
             qc.invalidateQueries({ queryKey: ['content', websiteId, schemaId] });
             qc.invalidateQueries({ queryKey: ['entry', entryId] });
             qc.invalidateQueries({ queryKey: ['localizations', entryId] });
@@ -168,13 +189,14 @@ function EntryEditorPage() {
                 website!.apiKey
             ),
         onSuccess: () => {
+            setDirty(false);
             qc.invalidateQueries({ queryKey: ['localizations', entryId] });
             toast.success(`A new localization for "${activeLocale}" has been created successfully.`);
         },
         onError: () => toast.error('Something went wrong while creating the localization. Please try again.'),
     });
 
-    const handleSave = async (status: ContentStatus = 'draft') => {
+    const handleSave = useCallback(async (status: ContentStatus = 'draft') => {
         try {
             const raw = await form.validateFields();
             const data = serializeFormValues(raw, schema?.definition ?? []);
@@ -188,7 +210,60 @@ function EntryEditorPage() {
         } catch {
             // validation errors shown inline
         }
+    }, [form, schema, isNew, createMutation, currentLocaleEntry, updateMutation, createLocalizationMutation]);
+
+    const handleSaveRef = useRef(handleSave);
+    useEffect(() => {
+        handleSaveRef.current = handleSave;
+    }, [handleSave]);
+
+    // Guard switching locale tabs with unsaved changes
+    const handleTabChange = (nextLocale: string) => {
+        if (nextLocale === activeLocale) return;
+        if (isDirtyRef.current) {
+            modal.confirm({
+                title: <span className="font-semibold text-gray-900">Unsaved Changes</span>,
+                content: (
+                    <p className="text-gray-600 text-sm">
+                        You have unsaved changes in the current locale ({activeLocale.toUpperCase()}). Switching locales without saving will discard them. Are you sure you want to switch?
+                    </p>
+                ),
+                icon: <ExclamationCircleFilled style={{ color: '#d97706' }} />,
+                okText: 'Discard & Switch',
+                okButtonProps: { danger: true, className: 'font-semibold' },
+                cancelText: 'Stay on current locale',
+                cancelButtonProps: { className: 'font-semibold' },
+                centered: true,
+                onOk: () => {
+                    setDirty(false);
+                    setActiveLocale(nextLocale);
+                },
+            });
+            return;
+        }
+        setActiveLocale(nextLocale);
     };
+
+    const isPublished = !isNew && entry?.status === 'published';
+    const isSaving =
+        createMutation.isPending ||
+        updateMutation.isPending ||
+        createLocalizationMutation.isPending;
+    const isUnpublishing = statusMutation.isPending;
+
+    // Ctrl+S / Cmd+S shortcut to save draft or update entry
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                if (isSaving || isUnpublishing) return;
+                handleSaveRef.current(isPublished ? 'published' : 'draft');
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isSaving, isUnpublishing, isPublished]);
 
     if (!website || !schema) {
         return (
@@ -197,14 +272,6 @@ function EntryEditorPage() {
             </div>
         );
     }
-
-    const isSaving =
-        createMutation.isPending ||
-        updateMutation.isPending ||
-        createLocalizationMutation.isPending;
-
-    const isUnpublishing = statusMutation.isPending;
-    const isPublished = !isNew && entry?.status === 'published';
 
     const tabItems = localeOptions.map((loc) => {
         const exists = existingLocales.includes(loc.value) || (isNew && loc.value === (website?.defaultLocale ?? 'en'));
@@ -245,6 +312,11 @@ function EntryEditorPage() {
                         <Title level={2} className="mb-0! font-bold! text-gray-900! tracking-tight">
                             {isNew ? 'New Entry' : 'Edit Entry'}
                         </Title>
+                        {isDirty && (
+                            <Tag color="warning" className="m-0 rounded-full px-2.5 py-0.5 border-amber-300 bg-amber-50 text-amber-700 font-semibold text-xs shadow-xs">
+                                Unsaved Changes
+                            </Tag>
+                        )}
                         {!isNew && entry && (
                             <Tag
                                 color={entry.status === 'published' ? 'success' : 'processing'}
@@ -279,16 +351,18 @@ function EntryEditorPage() {
                         </Button>
                     )}
 
-                    <Button
-                        size="large"
-                        icon={<SaveOutlined />}
-                        onClick={() => handleSave(isPublished ? 'published' : 'draft')}
-                        loading={isSaving}
-                        disabled={isUnpublishing}
-                        className="font-semibold"
-                    >
-                        {isPublished ? 'Update' : 'Save Draft'}
-                    </Button>
+                    <Tooltip title="Shortcut: ⌘S or Ctrl+S">
+                        <Button
+                            size="large"
+                            icon={<SaveOutlined />}
+                            onClick={() => handleSave(isPublished ? 'published' : 'draft')}
+                            loading={isSaving}
+                            disabled={isUnpublishing}
+                            className="font-semibold"
+                        >
+                            {isPublished ? 'Update' : 'Save Draft'}
+                        </Button>
+                    </Tooltip>
 
                     {!isPublished && (
                         <Button
@@ -313,7 +387,7 @@ function EntryEditorPage() {
                     {!isNew && (
                         <Tabs
                             activeKey={activeLocale}
-                            onChange={setActiveLocale}
+                            onChange={handleTabChange}
                             items={tabItems}
                             type="card"
                             className="[&>.ant-tabs-nav::before]:border-b-0 [&_.ant-tabs-nav]:mb-0"
@@ -341,14 +415,22 @@ function EntryEditorPage() {
                                 <Spin size="large" />
                             </div>
                         ) : (
-                            <Form form={form} layout="vertical" size="large" className="space-y-6">
+                            <Form
+                                form={form}
+                                layout="vertical"
+                                size="large"
+                                className="space-y-6"
+                                onValuesChange={() => {
+                                    if (!isDirtyRef.current) setDirty(true);
+                                }}
+                            >
                                 <SchemaForm definition={schema.definition} websiteId={websiteId} />
 
                                 {isNew && (
                                     <Form.Item name="_locale" label="Initial Locale" initialValue={website?.defaultLocale ?? 'en'} className="mb-0 pt-4 border-t border-surface-border">
                                         <Select
                                             options={localeOptions}
-                                            onChange={(v) => setActiveLocale(v)}
+                                            onChange={(v) => handleTabChange(v)}
                                             size="large"
                                             className="w-full md:w-1/2"
                                         />
@@ -502,6 +584,34 @@ function EntryEditorPage() {
                     </div>
                 </div>
             </div>
+
+            {/* ── Unsaved Changes Navigation Blocker Modal ──────── */}
+            <Modal
+                title={
+                    <div className="flex items-center gap-2.5 text-amber-600">
+                        <ExclamationCircleFilled className="text-xl" />
+                        <span className="font-semibold text-gray-900 text-base">Unsaved Changes</span>
+                    </div>
+                }
+                open={blocker.status === 'blocked'}
+                onOk={() => {
+                    setDirty(false);
+                    blocker.proceed?.();
+                }}
+                onCancel={() => {
+                    blocker.reset?.();
+                }}
+                okText="Discard changes & leave"
+                okButtonProps={{ danger: true, className: 'font-semibold' }}
+                cancelText="Stay on page"
+                cancelButtonProps={{ className: 'font-semibold' }}
+                centered
+                destroyOnClose
+            >
+                <p className="text-gray-600 text-sm my-3 leading-relaxed">
+                    You have unsaved changes in this entry. If you leave this page, your modifications will be permanently lost.
+                </p>
+            </Modal>
         </div>
     );
 }
