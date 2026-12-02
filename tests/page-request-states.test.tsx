@@ -1,0 +1,176 @@
+import type { ComponentType } from 'react';
+import { App, ConfigProvider } from 'antd';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Route as Websites } from '../src/routes/_auth.websites.index';
+import { Route as WebsiteLayout } from '../src/routes/_auth.websites.$websiteId';
+import { Route as Schemas } from '../src/routes/_auth.websites.$websiteId.schemas.index';
+import { Route as Entries } from '../src/routes/_auth.websites.$websiteId.schemas.$schemaId.index';
+import { Route as SchemaEdit } from '../src/routes/_auth.websites.$websiteId.schemas.$schemaId.edit';
+import { Route as Editor } from '../src/routes/_auth.websites.$websiteId.schemas.$schemaId.entries.$entryId';
+import { Route as Media } from '../src/routes/_auth.websites.$websiteId.media';
+import { Route as Profile } from '../src/routes/_auth.profile';
+import { Route as Roles } from '../src/routes/_auth.roles.index';
+import { Route as RoleEdit } from '../src/routes/_auth.roles.$roleId.edit';
+import { Route as Translations } from '../src/routes/_auth.translations';
+import { Route as Audit } from '../src/routes/_auth.audit-logs';
+import { Route as Explorer } from '../src/routes/_auth.websites.$websiteId.api-explorer';
+import { websitesApi } from '../src/features/websites/api';
+import { schemasApi } from '../src/features/schemas/api';
+import { contentApi } from '../src/features/entries/api';
+import { mediaApi } from '../src/features/media/api';
+import { authApi } from '../src/features/auth/api';
+import { rolesApi } from '../src/features/roles/api';
+import { adminUsersApi } from '../src/features/admin-users/api';
+import { translationsApi } from '../src/features/translations/api';
+import { localesApi } from '../src/features/locales/api';
+import { auditLogsApi } from '../src/features/audit-logs/api';
+
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock('@tanstack/react-router', async (original) => ({
+  ...await original<typeof import('@tanstack/react-router')>(),
+  useParams: () => ({ websiteId: 'site', schemaId: 'articles', entryId: 'entry', roleId: 'role' }),
+  useNavigate: () => navigate, useMatchRoute: () => () => false,
+  useBlocker: () => ({ status: 'idle' }), Outlet: () => <p>Website content</p>,
+}));
+vi.mock('../src/core/auth/AuthContext', async (original) => ({
+  ...await original<typeof import('../src/core/auth/AuthContext')>(),
+  useAuth: () => ({ logout: vi.fn() }), useJwtClaims: () => ({ role: 'Super Admin' }),
+}));
+const website = { id: 'site', name: 'Test site', slug: 'site', defaultLocale: 'en', supportedLocales: ['en'], createdAt: '2026-01-01T00:00:00Z' };
+const schema = { id: 'articles', websiteId: 'site', name: 'Articles', slug: 'articles', definition: [], createdAt: website.createdAt };
+const entry = { id: 'entry', websiteId: 'site', schemaId: 'articles', locale: 'en', slug: 'example', status: 'draft' as const, data: {}, createdAt: website.createdAt, updatedAt: website.createdAt };
+const role = { id: 'role', name: 'Editor', permissions: {}, isSystem: false, websiteId: null, websiteName: null, userCount: 0, createdAt: website.createdAt };
+const failure = (status?: number) => status ? { response: { status } } : new Error('network disconnected');
+function mount(Page: ComponentType) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
+  render(<ConfigProvider theme={{ token: { motion: false } }}><App>
+    <QueryClientProvider client={client}><Page /></QueryClientProvider>
+  </App></ConfigProvider>);
+  return client;
+}
+beforeEach(() => {
+  navigate.mockClear();
+  vi.spyOn(RoleEdit, 'useParams').mockReturnValue({ roleId: 'role' });
+  vi.spyOn(websitesApi, 'getAll').mockResolvedValue([website]);
+  vi.spyOn(websitesApi, 'getById').mockResolvedValue(website);
+  vi.spyOn(websitesApi, 'getSummary').mockResolvedValue({ publishedEntries: 0, draftEntries: 0, mediaCount: 0, mediaSizeBytes: 0, lastAuditAt: null, lastAuditAction: null, lastAuditActor: null });
+  vi.spyOn(schemasApi, 'getAll').mockResolvedValue([schema]);
+  vi.spyOn(schemasApi, 'getById').mockResolvedValue(schema);
+  vi.spyOn(schemasApi, 'getEntries').mockResolvedValue({ data: [], total: 0, page: 1, pageSize: 20, totalPages: 0 });
+  vi.spyOn(contentApi, 'getEntry').mockResolvedValue(entry);
+  vi.spyOn(contentApi, 'getLocalizations').mockResolvedValue([entry]);
+  vi.spyOn(mediaApi, 'getAllFolders').mockResolvedValue([]);
+  vi.spyOn(mediaApi, 'getAll').mockResolvedValue([]);
+  vi.spyOn(rolesApi, 'getAll').mockResolvedValue([role]);
+  vi.spyOn(rolesApi, 'getById').mockResolvedValue(role);
+  vi.spyOn(adminUsersApi, 'getAll').mockResolvedValue([]);
+  vi.spyOn(translationsApi, 'getAll').mockResolvedValue([]);
+  vi.spyOn(localesApi, 'getAll').mockResolvedValue([]);
+  vi.spyOn(auditLogsApi, 'getAll').mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 50 });
+  vi.spyOn(authApi, 'getMe').mockResolvedValue({ id: 'user', username: 'Alice', email: 'a@example.com', isActive: true, roleId: 'role', roleName: 'Editor', websiteId: 'site', websiteName: 'Test site', createdAt: website.createdAt, avatarUrl: null });
+});
+
+const cases: [string, ComponentType, () => void][] = [
+  ['websites', Websites.options.component!, () => vi.mocked(websitesApi.getAll).mockRejectedValue(failure(403))],
+  ['website layout', WebsiteLayout.options.component!, () => vi.mocked(websitesApi.getById).mockRejectedValue(failure(403))],
+  ['schema list', Schemas.options.component!, () => vi.mocked(schemasApi.getAll).mockRejectedValue(failure(403))],
+  ['content list', Entries.options.component!, () => vi.mocked(schemasApi.getEntries).mockRejectedValue(failure(403))],
+  ['schema editor', SchemaEdit.options.component!, () => vi.mocked(schemasApi.getById).mockRejectedValue(failure(403))],
+  ['entry editor', Editor.options.component!, () => vi.mocked(contentApi.getEntry).mockRejectedValue(failure(403))],
+  ['entry localizations', Editor.options.component!, () => vi.mocked(contentApi.getLocalizations).mockRejectedValue(failure(403))],
+  ['media assets', Media.options.component!, () => vi.mocked(mediaApi.getAll).mockRejectedValue(failure(403))],
+  ['media folders', Media.options.component!, () => vi.mocked(mediaApi.getAllFolders).mockRejectedValue(failure(403))],
+  ['profile', Profile.options.component!, () => vi.mocked(authApi.getMe).mockRejectedValue(failure(403))],
+  ['roles', Roles.options.component!, () => vi.mocked(rolesApi.getAll).mockRejectedValue(failure(403))],
+  ['role editor', RoleEdit.options.component!, () => vi.mocked(rolesApi.getById).mockRejectedValue(failure(403))],
+  ['translation keys', Translations.options.component!, () => vi.mocked(translationsApi.getAll).mockRejectedValue(failure(403))],
+  ['translation languages', Translations.options.component!, () => vi.mocked(localesApi.getAll).mockRejectedValue(failure(403))],
+  ['audit logs', Audit.options.component!, () => vi.mocked(auditLogsApi.getAll).mockRejectedValue(failure(403))],
+  ['API explorer', Explorer.options.component!, () => vi.mocked(websitesApi.getById).mockRejectedValue(failure(403))],
+];
+describe('page request failures', () => {
+  it.each(cases)('shows access denied for %s instead of empty content or endless loading', async (_name, Page, reject) => {
+    reject(); mount(Page);
+    expect(await screen.findByRole('alert', { name: 'Access denied' })).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText(/No entries yet|No content types yet|This folder is empty/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+
+  it.each([[404, 'Not found'], [undefined, 'Connection error']] as const)('distinguishes a failed schema lookup (%s)', async (status, title) => {
+    vi.mocked(schemasApi.getById).mockRejectedValue(failure(status));
+    mount(SchemaEdit.options.component!);
+    expect(await screen.findByRole('alert', { name: title })).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('retries the websites page and shows real empty content only after a successful response', async () => {
+    vi.mocked(websitesApi.getAll).mockRejectedValueOnce(failure()).mockResolvedValueOnce([]);
+    mount(Websites.options.component!);
+    await screen.findByRole('alert', { name: 'Connection error' });
+    expect(screen.queryByText(/No websites/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(screen.getByText(/No websites/)).toBeTruthy();
+  });
+
+  it('waits for media assets before declaring a folder empty', async () => {
+    let resolve!: (assets: []) => void;
+    vi.mocked(mediaApi.getAll).mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+    mount(Media.options.component!);
+    expect(screen.getByRole('status').textContent).toContain('Loading media library');
+    expect(screen.queryByText(/This folder is empty/)).toBeNull();
+    await act(async () => resolve([]));
+    expect(await screen.findByText(/This folder is empty/)).toBeTruthy();
+  });
+
+  it('does not call dependent entry requests while the website is unavailable', async () => {
+    vi.mocked(websitesApi.getById).mockRejectedValueOnce(failure());
+    mount(Editor.options.component!);
+    await screen.findByRole('alert', { name: 'Connection error' });
+    expect(contentApi.getEntry).not.toHaveBeenCalled();
+    expect(contentApi.getLocalizations).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('heading', { name: 'Entry Content' })).toBeTruthy();
+    expect(contentApi.getEntry).toHaveBeenCalledExactlyOnceWith('site', 'articles', 'entry');
+  });
+
+  it('shows user access denied independently of the roles table', async () => {
+    vi.mocked(adminUsersApi.getAll).mockRejectedValue(failure(403));
+    mount(Roles.options.component!);
+    fireEvent.click(screen.getByRole('tab', { name: /Admin Users/ }));
+    expect(await screen.findByRole('alert', { name: 'Access denied' })).toBeTruthy();
+    expect(screen.queryByText('No data')).toBeNull();
+  });
+
+  it('shows language access denied in the language tab', async () => {
+    vi.mocked(localesApi.getAll).mockRejectedValue(failure(403));
+    mount(Translations.options.component!);
+    fireEvent.click(screen.getByRole('tab', { name: /Languages/ }));
+    expect(await screen.findByRole('alert', { name: 'Access denied' })).toBeTruthy();
+    expect(screen.queryByText('No data')).toBeNull();
+  });
+
+  it('keeps a site usable when its summary fails, and retries without opening the site', async () => {
+    vi.mocked(websitesApi.getSummary).mockRejectedValueOnce(failure());
+    mount(Websites.options.component!);
+    expect(await screen.findByText('Test site')).toBeTruthy();
+    await screen.findByRole('alert', { name: 'Connection error' });
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Published')).toBeTruthy();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('blocks website creation until language choices can load, then recovers on retry', async () => {
+    vi.mocked(localesApi.getAll).mockRejectedValueOnce(failure());
+    mount(Websites.options.component!);
+    fireEvent.click(await screen.findByRole('button', { name: /New Website/ }));
+    await screen.findByRole('alert', { name: 'Connection error' });
+    expect((screen.getByRole('button', { name: 'Create Website' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Create Website' }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+});

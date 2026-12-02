@@ -1,3 +1,4 @@
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Website layout: sidebar with schemas as nav items
 import {
     createFileRoute,
@@ -59,15 +60,17 @@ function WebsiteLayout() {
     const navigate = useNavigate();
     const matchRoute = useMatchRoute();
 
-    const { data: website } = useQuery({
+    const websiteQuery = useQuery({
         queryKey: ['websites', websiteId],
         queryFn: () => websitesApi.getById(websiteId),
     });
+    const { data: website } = websiteQuery;
 
-    const { data: schemas, isPending: schemasLoading } = useQuery({
+    const schemasQuery = useQuery({
         queryKey: ['schemas', websiteId],
         queryFn: () => schemasApi.getAll(websiteId),
     });
+    const { data: schemas, isPending: schemasLoading } = schemasQuery;
 
     const isMedia = !!matchRoute({
         to: '/websites/$websiteId/media',
@@ -107,6 +110,7 @@ function WebsiteLayout() {
     })();
 
     return (
+        <QueryBoundary queries={[websiteQuery]} resource="website">
         <div className="flex min-h-[calc(100vh-64px)]">
             {/* ── Sidebar ───────────────────────────────────────────────── */}
             <aside className="w-60 shrink-0 bg-white border-r border-surface-border flex flex-col overflow-hidden">
@@ -156,6 +160,7 @@ function WebsiteLayout() {
                     </div>
 
                     <div className="space-y-0.5">
+                        <QueryBoundary queries={[schemasQuery]} resource="content types">
                         {schemasLoading ? (
                             <div className="flex justify-center py-4">
                                 <Spin size="small" />
@@ -176,6 +181,7 @@ function WebsiteLayout() {
                                 />
                             ))
                         )}
+                        </QueryBoundary>
                     </div>
 
                     <div className="border-t border-surface-border my-3 mx-1" />
@@ -224,5 +230,6 @@ function WebsiteLayout() {
                 <Outlet />
             </main>
         </div>
+        </QueryBoundary>
     );
 }

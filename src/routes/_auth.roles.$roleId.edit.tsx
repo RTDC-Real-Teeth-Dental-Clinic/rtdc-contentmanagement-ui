@@ -1,3 +1,4 @@
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Role permission matrix editor
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -6,7 +7,6 @@ import {
     Checkbox,
     Form,
     Input,
-    Spin,
     Switch,
     Table,
     Tag,
@@ -55,10 +55,11 @@ function RoleEditPage() {
     const toast = useAppToast();
     const [form] = Form.useForm();
 
-    const { data: role, isPending } = useQuery({
+    const roleQuery = useQuery({
         queryKey: ['roles', roleId],
         queryFn: () => rolesApi.getById(roleId),
     });
+    const { data: role } = roleQuery;
 
     // Populate the form when data arrives
     useEffect(() => {
@@ -158,23 +159,10 @@ function RoleEditPage() {
             (role?.permissions[key] as ModulePermissionsDto | undefined) ?? EMPTY_PERMISSIONS,
     }));
 
-    if (isPending) {
-        return (
-            <div className="flex items-center justify-center h-64">
-                <Spin size="large" />
-            </div>
-        );
-    }
-
-    if (!role) {
-        return (
-            <div className="p-8">
-                <Typography.Text type="danger">Role not found.</Typography.Text>
-            </div>
-        );
-    }
+    if (!role) return <QueryBoundary queries={[roleQuery]} resource="role" />;
 
     return (
+        <QueryBoundary queries={[roleQuery]} resource="role">
         <div className="p-8 max-w-5xl mx-auto">
             <PageHeader
                 title={
@@ -253,5 +241,6 @@ function RoleEditPage() {
                 </div>
             </Form>
         </div>
+        </QueryBoundary>
     );
 }

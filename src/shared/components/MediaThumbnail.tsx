@@ -1,3 +1,4 @@
+import { responseStatus } from '../../core/api/queryState';
 /**
  * MediaThumbnail
  *
@@ -8,7 +9,7 @@
  * - Array IDs  → up to 3 thumbnails side-by-side, then an overflow badge
  * - Missing / not an image → fallback icon or first letter of the entry name
  */
-import { Avatar, Tooltip } from 'antd';
+import { Avatar, Spin, Tooltip } from 'antd';
 import { PictureOutlined, FileOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { mediaApi } from '../../features/media/api';
@@ -34,25 +35,29 @@ interface SingleAssetAvatarProps {
 }
 
 function SingleAssetAvatar({ assetId, websiteId, fallbackLetter }: SingleAssetAvatarProps) {
-    const { data: asset } = useQuery({
+    const query = useQuery({
         queryKey: ['media-asset', websiteId, assetId],
         queryFn: () => mediaApi.getById(websiteId, assetId),
         staleTime: 60_000,
     });
 
-    // Still loading or failed to resolve
-    if (!asset) {
-        return (
-            <Avatar
-                size={AVATAR_SIZE}
-                shape="square"
-                style={{ ...baseStyle, backgroundColor: '#f0f0f0', color: '#9ca3af' }}
-            >
-                {fallbackLetter
-                    ? <span style={{ fontSize: 16, fontWeight: 600 }}>{fallbackLetter.toUpperCase()}</span>
-                    : <PictureOutlined />}
-            </Avatar>
-        );
+    const { data: asset } = query;
+    if (query.isPending && query.fetchStatus !== 'paused') {
+        return <span role="status" aria-label="Loading media preview"><Spin size="small" /></span>;
+    }
+    if (query.isError || query.fetchStatus === 'paused' || !asset) {
+        const status = responseStatus(query.error);
+        const reason = status === 403 ? 'Access denied' : status === 401 ? 'Sign in required' :
+            status === 404 || !query.isError && query.fetchStatus !== 'paused' ? 'Not found' :
+            status === undefined ? 'Connection error' : 'Unable to load media preview';
+        return <Tooltip title={`${reason}. Retry media preview`}>
+            <button type="button" aria-label={`${reason}. Retry media preview`} onClick={() => { void query.refetch(); }}
+                disabled={query.isFetching} className="border-0 bg-transparent p-0 cursor-pointer">
+                <Avatar size={AVATAR_SIZE} shape="square" style={{ ...baseStyle, backgroundColor: '#fff7ed', color: '#9a3412' }}>
+                    {fallbackLetter ? fallbackLetter.toUpperCase() : <PictureOutlined />}
+                </Avatar>
+            </button>
+        </Tooltip>;
     }
 
     const isImage = asset.contentType.startsWith('image/');
@@ -64,6 +69,7 @@ function SingleAssetAvatar({ assetId, websiteId, fallbackLetter }: SingleAssetAv
                     size={AVATAR_SIZE}
                     shape="square"
                     src={publicMediaUrl(asset.id)}
+                    alt={asset.fileName}
                     style={baseStyle}
                 />
             ) : (

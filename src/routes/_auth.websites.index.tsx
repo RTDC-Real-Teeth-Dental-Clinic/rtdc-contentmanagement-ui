@@ -1,3 +1,5 @@
+import type { QueryState } from '../core/api/queryState';
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Websites gallery — list, create, edit, delete sites
 import { createFileRoute, useNavigate, redirect } from '@tanstack/react-router';
 import {
@@ -65,10 +67,11 @@ function WebsitesPage() {
     const [form] = Form.useForm();
     const [editForm] = Form.useForm();
 
-    const { data: websites, isPending } = useQuery({
+    const websitesQuery = useQuery({
         queryKey: ['websites'],
         queryFn: websitesApi.getAll,
     });
+    const { data: websites, isPending } = websitesQuery;
 
     const summaryResults = useQueries({
         queries: (websites ?? []).map((site) => ({
@@ -82,7 +85,8 @@ function WebsitesPage() {
         (websites ?? []).map((site, i) => [site.id, summaryResults[i]?.data ?? null]),
     );
 
-    const { data: localeData = [] } = useLocales();
+    const localesQuery = useLocales();
+    const { data: localeData = [] } = localesQuery;
     const localeSelectOptions = localeData.map((l) => ({ value: l.code, label: l.label }));
 
     const createMutation = useMutation({
@@ -126,6 +130,7 @@ function WebsitesPage() {
     });
 
     return (
+        <QueryBoundary queries={[websitesQuery]} resource="websites">
         <div className="p-8 max-w-7xl mx-auto">
 
             <PageHeader
@@ -171,11 +176,12 @@ function WebsitesPage() {
                 </div>
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {websites.map((site) => (
+                    {websites.map((site, index) => (
                         <SiteCard
                             key={site.id}
                             site={site}
                             summary={summaryBySiteId[site.id]}
+                            summaryQuery={summaryResults[index]}
                             onOpen={() =>
                                 navigate({
                                     to: '/websites/$websiteId',
@@ -210,6 +216,7 @@ function WebsitesPage() {
                                 }
                             }}
                         />
+
                     ))}
                 </div>
             )}
@@ -217,6 +224,7 @@ function WebsitesPage() {
             {/* ── Create Modal ──────────────────────────────────────── */}
             <ActionModal
                 title="Create New Website"
+                okDisabled={localesQuery.isPending || localesQuery.isError}
                 open={createOpen}
                 onCancel={() => { setCreateOpen(false); form.resetFields(); }}
                 onOk={() => form.submit()}
@@ -250,6 +258,7 @@ function WebsitesPage() {
                     >
                         <Input placeholder="my-awesome-site" />
                     </Form.Item>
+                    <QueryBoundary queries={[localesQuery]} resource="languages">
                     <Form.Item
                         name="supportedLocales"
                         label="Supported Locales"
@@ -267,6 +276,7 @@ function WebsitesPage() {
                     <Form.Item name="defaultLocale" label="Default Locale" initialValue="en">
                         <Select options={localeSelectOptions} />
                     </Form.Item>
+                    </QueryBoundary>
                 </Form>
             </ActionModal>
 
@@ -274,6 +284,7 @@ function WebsitesPage() {
             <ActionModal
                 title="Edit Website"
                 open={!!editSite}
+                okDisabled={localesQuery.isPending || localesQuery.isError}
                 onCancel={() => setEditSite(null)}
                 onOk={() => editForm.submit()}
                 okText="Save Changes"
@@ -304,6 +315,7 @@ function WebsitesPage() {
                     >
                         <Input />
                     </Form.Item>
+                    <QueryBoundary queries={[localesQuery]} resource="languages">
                     <Form.Item
                         name="supportedLocales"
                         label="Supported Locales"
@@ -318,9 +330,11 @@ function WebsitesPage() {
                     <Form.Item name="defaultLocale" label="Default Locale">
                         <Select options={localeSelectOptions} />
                     </Form.Item>
+                    </QueryBoundary>
                 </Form>
             </ActionModal>
         </div>
+        </QueryBoundary>
     );
 }
 
@@ -328,6 +342,7 @@ function WebsitesPage() {
 function SiteCard({
     site,
     summary,
+    summaryQuery,
     onOpen,
     onEdit,
     onDelete,
@@ -337,6 +352,7 @@ function SiteCard({
 }: {
     site: WebsiteResponseDto;
     summary: WebsiteSummaryDto | null;
+    summaryQuery: QueryState;
     onOpen: () => void;
     onEdit: () => void;
     onDelete: () => void;
@@ -387,6 +403,7 @@ function SiteCard({
             </Tag>
 
             {/* Metrics grid */}
+            <QueryBoundary queries={[summaryQuery]} resource="website summary">
             <div className="grid grid-cols-2 gap-2 mb-3">
                 <MetricCell
                     icon={<CheckCircleOutlined className="text-emerald-500" />}
@@ -412,6 +429,8 @@ function SiteCard({
                         : undefined}
                 />
             </div>
+
+            </QueryBoundary>
 
             {/* API keys are fetched only on explicit request by Super Admins. */}
             {canManageKeys && <div

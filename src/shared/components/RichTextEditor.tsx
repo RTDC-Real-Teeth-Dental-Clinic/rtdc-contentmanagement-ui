@@ -1,3 +1,4 @@
+import { QueryBoundary } from './QueryBoundary';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -59,6 +60,7 @@ function TBtn({ active, disabled, icon, tooltip, onPress }: TBtnProps) {
     return (
         <Tooltip title={tooltip} mouseEnterDelay={0.6}>
             <Button
+                aria-label={tooltip}
                 type={active ? 'primary' : 'text'}
                 size="small"
                 icon={icon}
@@ -99,18 +101,20 @@ function ImagePicker({ websiteId, open, onClose, onInsert }: ImagePickerProps) {
     const [altText, setAltText] = useState('');
     const currentFolderId = breadcrumb[breadcrumb.length - 1].id;
 
-    const { data: folders = [], isPending: foldersLoading } = useQuery({
+    const foldersQuery = useQuery({
         queryKey: ['media-folders', websiteId, currentFolderId],
         queryFn: () => mediaApi.getFolders(websiteId, currentFolderId),
         enabled: open,
         staleTime: 30_000,
     });
-    const { data: assets = [], isPending: assetsLoading } = useQuery({
+    const { data: folders = [], isPending: foldersLoading } = foldersQuery;
+    const assetsQuery = useQuery({
         queryKey: ['media', websiteId, currentFolderId],
         queryFn: () => mediaApi.getAll(websiteId, currentFolderId),
         enabled: open,
         staleTime: 30_000,
     });
+    const { data: assets = [], isPending: assetsLoading } = assetsQuery;
 
     const loading = foldersLoading || assetsLoading;
     const imageAssets = assets.filter(isImg);
@@ -147,6 +151,7 @@ function ImagePicker({ websiteId, open, onClose, onInsert }: ImagePickerProps) {
             styles={{ body: { maxHeight: '65vh', overflowY: 'auto', paddingTop: 8 } }}
             destroyOnClose
         >
+            <QueryBoundary queries={open ? [foldersQuery, assetsQuery] : []} resource="media library">
             {/* Breadcrumb */}
             <Breadcrumb
                 className="mb-4"
@@ -244,6 +249,7 @@ function ImagePicker({ websiteId, open, onClose, onInsert }: ImagePickerProps) {
                     <p className="text-[11px] text-muted mt-1">Describes the image for screen readers and SEO.</p>
                 </div>
             )}
+            </QueryBoundary>
         </Modal>
     );
 }

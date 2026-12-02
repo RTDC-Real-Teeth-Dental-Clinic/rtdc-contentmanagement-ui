@@ -29,8 +29,7 @@ export const mediaApi = {
       .get<MediaAssetResponseDto>(
         `/api/admin/websites/${websiteId}/media/${id}`,
       )
-      .then((r) => r.data)
-      .catch(() => null),
+      .then((r) => r.data),
 
   upload: (websiteId: string, file: File, folderId?: string | null) => {
     const form = new FormData();

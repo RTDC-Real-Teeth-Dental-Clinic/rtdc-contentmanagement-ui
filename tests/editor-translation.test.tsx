@@ -83,10 +83,10 @@ const french = (): ContentEntryResponseDto => ({
   updatedAt: '2026-02-03T11:00:00Z', data: { title: 'French title' },
 });
 
-function EditorHarness() {
+function EditorHarness({ queryClient }: { queryClient?: QueryClient } = {}) {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }));
   return <ConfigProvider theme={{ token: { motion: false } }}><App>
-    <QueryClientProvider client={client}><EntryEditorPage /></QueryClientProvider>
+    <QueryClientProvider client={queryClient ?? client}><EntryEditorPage /></QueryClientProvider>
   </App></ConfigProvider>;
 }
 const metadata = () => within(screen.getByRole('heading', { name: 'Publishing Info' }).parentElement!);
@@ -286,4 +286,41 @@ describe('selected translation', () => {
     expect(state.entries.find((entry) => entry.id === 'english')).toEqual(english());
   });
 
+});
+
+
+describe('translation request recovery', () => {
+  it('keeps unsaved fields when a background request fails and succeeds on retry', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<EditorHarness queryClient={client} />);
+    const input = await screen.findByDisplayValue('English title');
+    fireEvent.change(input, { target: { value: 'My unsaved title' } });
+    vi.mocked(contentApi.getLocalizations).mockRejectedValueOnce(new Error('disconnected'));
+    await act(async () => { await client.invalidateQueries({ queryKey: ['localizations', 'english'] }); });
+    expect(await screen.findByRole('alert', { name: 'Connection error' })).toBeTruthy();
+    expect(screen.getByDisplayValue('My unsaved title')).toBe(input);
+    expect((action('Update') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.queryByRole('alert', { name: 'Connection error' })).toBeNull());
+    expect(screen.getByDisplayValue('My unsaved title')).toBe(input);
+    expect((action('Update') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('keeps a failed relations request separate from an empty linked list', async () => {
+    vi.mocked(relationsApi.list).mockRejectedValueOnce({ response: { status: 403 } });
+    render(<EditorHarness />);
+    expect(await screen.findByRole('alert', { name: 'Access denied' })).toBeTruthy();
+    expect(screen.queryByText(/No linked entries/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Linked to english')).toBeTruthy();
+  });
+
+  it('shows a connection error for relation candidates and allows retry', async () => {
+    vi.mocked(contentApi.getEntries).mockRejectedValueOnce(new Error('disconnected'));
+    render(<EditorHarness />);
+    expect(await screen.findByRole('alert', { name: 'Connection error' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.queryByRole('alert', { name: 'Connection error' })).toBeNull());
+    expect(await screen.findByText('Linked to english')).toBeTruthy();
+  });
 });

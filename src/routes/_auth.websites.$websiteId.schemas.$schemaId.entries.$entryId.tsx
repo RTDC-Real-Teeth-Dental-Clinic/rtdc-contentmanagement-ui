@@ -1,3 +1,4 @@
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Entry editor: create or edit a content entry with localization tabs
 import { createFileRoute, useParams, useNavigate, useBlocker } from '@tanstack/react-router';
 import {
@@ -74,31 +75,35 @@ function EntryEditorPage() {
         withResolver: true,
     });
 
-    const { data: website } = useQuery({
+    const websiteQuery = useQuery({
         queryKey: ['websites', websiteId],
         queryFn: () => websitesApi.getById(websiteId),
     });
+    const { data: website } = websiteQuery;
 
-    const { data: schema } = useQuery({
+    const schemaQuery = useQuery({
         queryKey: ['schemas', websiteId, schemaId],
         queryFn: () => schemasApi.getById(websiteId, schemaId),
     });
+    const { data: schema } = schemaQuery;
 
     // Fetch the base entry (only for edit mode)
-    const { data: entry, isPending: entryLoading, isError: entryError, refetch: refetchEntry } = useQuery({
+    const entryQuery = useQuery({
         queryKey: ['entry', entryId],
         queryFn: () =>
             contentApi.getEntry(website!.slug, schema!.slug, entryId),
         enabled: !isNew && !!website && !!schema,
     });
+    const { data: entry, isPending: entryLoading, isError: entryError } = entryQuery;
 
     // Fetch all localizations
-    const { data: localizations, isPending: localizationsLoading, isError: localizationsError, refetch: refetchLocalizations } = useQuery({
+    const localizationsQuery = useQuery({
         queryKey: ['localizations', entryId],
         queryFn: () =>
             contentApi.getLocalizations(website!.slug, schema!.slug, entryId),
         enabled: !isNew && !!website && !!schema,
     });
+    const { data: localizations, isPending: localizationsLoading, isError: localizationsError } = localizationsQuery;
 
     const activeLocale = selection?.entryId === entryId ? selection.locale :
         (isNew ? website?.defaultLocale : entry?.locale) ?? website?.defaultLocale ?? 'en';
@@ -113,12 +118,12 @@ function EntryEditorPage() {
     const localeLabel = localeOptions.find((option) => option.value === activeLocale)?.label ?? activeLocale;
     const language = localeLabel === activeLocale ? activeLocale.toUpperCase() : `${localeLabel} (${activeLocale.toUpperCase()})`;
     const editorReady = !!website && !!schema && (isNew ||
-        (!!entry && !entryLoading && !localizationsLoading && !entryError && !localizationsError));
+        (!!entry && !entryLoading && !localizationsLoading));
     const isPublished = currentLocaleEntry?.status === 'published';
 
     // Reset first: fields absent in one translation must not retain another language's values.
     useEffect(() => {
-        if (!editorReady) return;
+        if (!editorReady || isDirtyRef.current) return;
         form.resetFields();
         if (currentLocaleEntry) {
             form.setFieldsValue(normalizeFormValues(currentLocaleEntry.data, schema?.definition ?? []));
@@ -172,7 +177,7 @@ function EntryEditorPage() {
     const isSaving = saveMutation.isPending && saveMutation.variables?.action === 'save';
     const isUnpublishing = saveMutation.isPending && saveMutation.variables?.action === 'unpublish';
     const interactionLocked = isValidating || confirmationOpen || saveMutation.isPending;
-    const actionsDisabled = !editorReady || interactionLocked;
+    const actionsDisabled = !editorReady || interactionLocked || entryError || localizationsError || websiteQuery.isError || schemaQuery.isError;
 
     const cancelConfirmation = useCallback(() => {
         busyRef.current = false;
@@ -192,7 +197,7 @@ function EntryEditorPage() {
     }, [saveMutation]);
 
     const handleSave = useCallback(async (status: ContentStatus = 'draft') => {
-        if (!editorReady || busyRef.current) return;
+        if (actionsDisabled || busyRef.current) return;
         busyRef.current = true;
         setIsValidating(true);
         let submitted = false;
@@ -208,14 +213,15 @@ function EntryEditorPage() {
             submitted = true;
             if (status === 'published') {
                 setConfirmationOpen(true);
-                modal.confirm({
+                // Observe completion so rejected saves remain handled while the dialog stays open for retry.
+                void modal.confirm({
                     title: `${isPublished ? 'Update' : 'Publish'} ${language}?`,
                     content: `Only the ${language} translation will be ${isPublished ? 'updated on' : 'published to'} the live site. Other translations will stay unchanged.`,
                     okText: isPublished ? 'Update' : 'Publish',
                     cancelText: 'Cancel',
                     onCancel: cancelConfirmation,
                     onOk: () => saveConfirmed(request),
-                });
+                }).then(() => undefined, () => undefined);
             } else {
                 await saveMutation.mutateAsync(request);
             }
@@ -225,23 +231,23 @@ function EntryEditorPage() {
             setIsValidating(false);
             if (!submitted) busyRef.current = false;
         }
-    }, [editorReady, currentLocaleEntry, entry, isNew, form, activeLocale, language, schema, isPublished, modal, saveMutation, cancelConfirmation, saveConfirmed]);
+    }, [actionsDisabled, currentLocaleEntry, entry, isNew, form, activeLocale, language, schema, isPublished, modal, saveMutation, cancelConfirmation, saveConfirmed]);
 
     const handleUnpublish = () => {
-        if (!editorReady || !currentLocaleEntry || !isPublished || busyRef.current) return;
+        if (actionsDisabled || !currentLocaleEntry || !isPublished || busyRef.current) return;
         const request: SaveRequest = {
             mode: 'update', action: 'unpublish', targetId: currentLocaleEntry.id,
             locale: activeLocale, language, data: currentLocaleEntry.data, status: 'draft',
         };
         busyRef.current = true;
         setConfirmationOpen(true);
-        modal.confirm({
+        void modal.confirm({
             title: `Unpublish ${language}?`,
             content: `${language} will no longer be visible on the live site. Other translations will stay unchanged.${isDirty ? ' Unsaved changes in this translation will be discarded.' : ''}`,
             okText: 'Unpublish', okType: 'danger', cancelText: 'Cancel',
             onCancel: cancelConfirmation,
             onOk: () => saveConfirmed(request),
-        });
+        }).then(() => undefined, () => undefined);
     };
 
     const handleSaveRef = useRef(handleSave);
@@ -284,12 +290,8 @@ function EntryEditorPage() {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [isPublished]);
 
-    if (!website || !schema) return <div className="flex items-center justify-center h-64"><Spin size="large" /></div>;
-    if (!isNew && (entryError || localizationsError)) return (
-        <Alert type="error" showIcon title="Unable to load translations"
-            description="Reload the translations before editing to avoid changing the wrong entry."
-            action={<Button onClick={() => { refetchEntry(); refetchLocalizations(); }}>Retry</Button>} />
-    );
+    const requiredQueries = isNew ? [websiteQuery, schemaQuery] : [websiteQuery, schemaQuery, entryQuery, localizationsQuery];
+    if (!website || !schema) return <QueryBoundary queries={requiredQueries} resource="entry translations" />;
 
     const renderActionButtons = (block = false) => <>
         {isPublished && <Button size="large" icon={<EyeInvisibleOutlined aria-hidden="true" />} onClick={handleUnpublish}
@@ -306,7 +308,7 @@ function EntryEditorPage() {
         const exists = existingLocales.includes(loc.value) || (isNew && loc.value === (website?.defaultLocale ?? 'en'));
         return {
             key: loc.value,
-            disabled: !editorReady || interactionLocked,
+            disabled: actionsDisabled,
             label: (
                 <span className="flex items-center gap-1">
                     {loc.label}
@@ -321,6 +323,7 @@ function EntryEditorPage() {
     });
 
     return (
+        <QueryBoundary queries={[...requiredQueries]} resource="entry translations">
         <div className="min-h-screen bg-app-bg pb-12">
 
             {/* ── Sticky Header ───────────────────────────────────── */}
@@ -555,6 +558,7 @@ function EntryEditorPage() {
                 </p>
             </Modal>
         </div>
+        </QueryBoundary>
     );
 }
 

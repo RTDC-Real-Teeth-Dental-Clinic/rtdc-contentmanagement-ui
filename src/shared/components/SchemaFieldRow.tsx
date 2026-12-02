@@ -1,3 +1,4 @@
+import { QueryBoundary } from './QueryBoundary';
 /**
  * SchemaFieldRow
  *
@@ -34,12 +35,14 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
 
     // Fetch all schemas for this website so the user can pick a target.
     // Only runs when the relation sub-panel is visible.
-    const { data: schemas = [], isPending: schemasLoading } = useQuery({
+    const schemasQuery = useQuery({
         queryKey: ['schemas', websiteId],
         queryFn: () => schemasApi.getAll(websiteId),
         enabled: isRelation,
         staleTime: 60_000,
     });
+
+    const { data: schemas = [], isPending: schemasLoading } = schemasQuery;
 
     const schemaOptions = schemas.map((s) => ({
         label: (
@@ -157,6 +160,7 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         {/* ── Target Content-Type (schema dropdown) ──── */}
+                        <QueryBoundary queries={[schemasQuery]} resource="content types">
                         <Form.Item
                             {...restField}
                             name={[name, 'targetSchemaSlug']}
@@ -185,6 +189,7 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
                                 }
                             />
                         </Form.Item>
+                        </QueryBoundary>
 
                         {/* ── Cardinality ──────────────────────────────── */}
                         <Form.Item

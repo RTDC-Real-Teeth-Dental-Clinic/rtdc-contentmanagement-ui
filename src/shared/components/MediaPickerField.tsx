@@ -1,3 +1,4 @@
+import { QueryBoundary } from './QueryBoundary';
 /**
  * MediaPickerField
  *
@@ -186,22 +187,25 @@ interface PickerBrowserProps {
 function PickerBrowser({ websiteId, breadcrumb, onNavigateInto, onNavigateTo, pending, onToggle, multi }: PickerBrowserProps) {
     const currentFolderId = breadcrumb[breadcrumb.length - 1].id;
 
-    const { data: folders = [], isPending: foldersLoading } = useQuery({
+    const foldersQuery = useQuery({
         queryKey: ['media-folders', websiteId, currentFolderId],
         queryFn: () => mediaApi.getFolders(websiteId, currentFolderId),
         staleTime: 30_000,
     });
+    const { data: folders = [], isPending: foldersLoading } = foldersQuery;
 
-    const { data: assets = [], isPending: assetsLoading } = useQuery({
+    const assetsQuery = useQuery({
         queryKey: ['media', websiteId, currentFolderId],
         queryFn: () => mediaApi.getAll(websiteId, currentFolderId),
         staleTime: 30_000,
     });
+    const { data: assets = [], isPending: assetsLoading } = assetsQuery;
 
     const loading = foldersLoading || assetsLoading;
     const empty = !loading && folders.length === 0 && assets.length === 0;
 
     return (
+        <QueryBoundary queries={[foldersQuery, assetsQuery]} resource="media library">
         <div>
             {/* Breadcrumb navigation */}
             <Breadcrumb
@@ -263,6 +267,7 @@ function PickerBrowser({ websiteId, breadcrumb, onNavigateInto, onNavigateTo, pe
                 </div>
             )}
         </div>
+        </QueryBoundary>
     );
 }
 
@@ -285,13 +290,14 @@ export function MediaPickerField({ value, onChange, websiteId, assetType = 'sing
     const confirmedIds: string[] = value ? (Array.isArray(value) ? value : [value]) : [];
 
     // Resolve confirmed asset ids → asset objects for the preview row
-    const { data: previewAssets = [] } = useQuery({
+    const previewQuery = useQuery({
         queryKey: ['media-preview-resolve', websiteId, confirmedIds.join(',')],
         queryFn: () => Promise.all(confirmedIds.map((id) => mediaApi.getById(websiteId, id)))
             .then((results) => results.filter(Boolean) as MediaAssetResponseDto[]),
         enabled: confirmedIds.length > 0,
         staleTime: 60_000,
     });
+    const { data: previewAssets = [] } = previewQuery;
 
     const handleOpen = () => {
         setPending(confirmedIds);
@@ -323,6 +329,7 @@ export function MediaPickerField({ value, onChange, websiteId, assetType = 'sing
 
     return (
         <>
+            <QueryBoundary queries={confirmedIds.length ? [previewQuery] : []} resource="selected media">
             <SelectedPreview
                 assets={previewAssets}
                 multi={multi}
@@ -331,6 +338,7 @@ export function MediaPickerField({ value, onChange, websiteId, assetType = 'sing
                 disabled={disabled}
             />
 
+            </QueryBoundary>
             <Modal
                 title={
                     <span className="flex items-center gap-2">

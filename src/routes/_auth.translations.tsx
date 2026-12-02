@@ -1,3 +1,5 @@
+import axios from 'axios';
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -125,10 +127,11 @@ function LocalesTab({ createOpen, onCreateClose }: LocalesTabProps) {
     const [createForm] = Form.useForm();
     const [editForm] = Form.useForm();
 
-    const { data: locales = [], isPending } = useQuery({
+    const localesQuery = useQuery({
         queryKey: ['locales'],
         queryFn: localesApi.getAll,
     });
+    const { data: locales = [], isPending } = localesQuery;
 
     const createMutation = useMutation({
         mutationFn: localesApi.create,
@@ -138,8 +141,8 @@ function LocalesTab({ createOpen, onCreateClose }: LocalesTabProps) {
             createForm.resetFields();
             toast.success('The language has been added successfully.');
         },
-        onError: (err: any) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to add language.'),
+        onError: (err: unknown) =>
+            toast.error((axios.isAxiosError<{ error: string }>(err) ? err.response?.data?.error : undefined) ?? 'Failed to add language.'),
     });
 
     const updateMutation = useMutation({
@@ -207,6 +210,7 @@ function LocalesTab({ createOpen, onCreateClose }: LocalesTabProps) {
     ];
 
     return (
+        <QueryBoundary queries={[localesQuery]} resource="languages">
         <>
             <div className="mb-4">
                 <Text className="text-muted! text-sm">
@@ -282,6 +286,7 @@ function LocalesTab({ createOpen, onCreateClose }: LocalesTabProps) {
                 </Form>
             </ActionModal>
         </>
+        </QueryBoundary>
     );
 }
 
@@ -303,17 +308,19 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
     const [createForm] = Form.useForm();
     const [editForm] = Form.useForm();
 
-    const { data: locales = [] } = useQuery({
+    const translationLocalesQuery = useQuery({
         queryKey: ['locales'],
         queryFn: localesApi.getAll,
     });
+    const { data: locales = [] } = translationLocalesQuery;
 
     const localeSelectOptions = locales.map((l) => ({ value: l.code, label: l.label }));
 
-    const { data: translations = [], isPending } = useQuery({
+    const translationsQuery = useQuery({
         queryKey: ['translations', localeFilter],
         queryFn: () => translationsApi.getAll(localeFilter),
     });
+    const { data: translations = [], isPending } = translationsQuery;
 
     const filtered = search
         ? translations.filter(
@@ -331,8 +338,8 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
             createForm.resetFields();
             toast.success('The translation has been created successfully.');
         },
-        onError: (err: any) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to create translation.'),
+        onError: (err: unknown) =>
+            toast.error((axios.isAxiosError<{ error: string }>(err) ? err.response?.data?.error : undefined) ?? 'Failed to create translation.'),
     });
 
     const updateMutation = useMutation({
@@ -406,6 +413,7 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
     ];
 
     return (
+        <QueryBoundary queries={[translationLocalesQuery, translationsQuery]} resource="translations">
         <>
             {/* Filters */}
             <div className="flex items-center gap-3 mb-4">
@@ -500,6 +508,7 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
                 </Form>
             </ActionModal>
         </>
+        </QueryBoundary>
     );
 }
 

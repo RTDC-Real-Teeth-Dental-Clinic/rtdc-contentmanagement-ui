@@ -1,3 +1,4 @@
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 // API Explorer page — embedded REST client scoped to the active website
 import { createFileRoute, useParams } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -10,7 +11,6 @@ import {
     Typography,
     Collapse,
     Empty,
-    Spin,
 } from 'antd';
 import {
     SendOutlined,
@@ -137,15 +137,17 @@ function QueryParamEditor({
 function ApiExplorerPage() {
     const { websiteId } = useParams({ from: '/_auth/websites/$websiteId/api-explorer' });
 
-    const { data: website } = useQuery({
+    const websiteQuery = useQuery({
         queryKey: ['websites', websiteId],
         queryFn: () => websitesApi.getById(websiteId),
     });
+    const { data: website } = websiteQuery;
 
-    const { data: schemas, isPending: schemasLoading } = useQuery({
+    const schemasQuery = useQuery({
         queryKey: ['schemas', websiteId],
         queryFn: () => schemasApi.getAll(websiteId),
     });
+    const { data: schemas } = schemasQuery;
 
     const groups = useMemo<EndpointGroup[]>(() => {
         if (!website || !schemas) return [];
@@ -259,15 +261,9 @@ function ApiExplorerPage() {
         }));
     }
 
-    if (schemasLoading) {
-        return (
-            <div className="flex items-center justify-center h-64">
-                <Spin size="large" />
-            </div>
-        );
-    }
 
     return (
+        <QueryBoundary queries={[websiteQuery, schemasQuery]} resource="API explorer">
         <div className="flex flex-col h-[calc(100vh-64px)] overflow-hidden">
             {/* ── Top: Auth Bar ─────────────────────────────────────────── */}
             <div className="bg-white border-b border-surface-border px-6 py-3 flex items-center gap-4 flex-wrap">
@@ -620,6 +616,7 @@ function ApiExplorerPage() {
                 </div>
             </div>
         </div>
+        </QueryBoundary>
     );
 }
 

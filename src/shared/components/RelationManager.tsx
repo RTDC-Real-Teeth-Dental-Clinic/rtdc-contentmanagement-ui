@@ -1,3 +1,4 @@
+import { QueryBoundary } from './QueryBoundary';
 /**
  * RelationManager
  *
@@ -97,7 +98,7 @@ export function RelationManager({
     const linkedChildIds = useMemo(() => new Set(linked.map((r) => r.childId)), [linked]);
 
     // ── Step 2: fetch all entries from the target Content-Type ──────────────
-    const { data: targetPage, isPending: targetLoading } = useQuery({
+    const targetQuery = useQuery({
         queryKey: ['relation-candidates', siteSlug, targetSchemaSlug, locale],
         queryFn: () =>
             contentApi.getEntries(siteSlug, targetSchemaSlug, {
@@ -107,6 +108,8 @@ export function RelationManager({
         enabled: Boolean(siteSlug && targetSchemaSlug),
         staleTime: 30_000,
     });
+
+    const { data: targetPage, isPending: targetLoading } = targetQuery;
 
     // Build Select options — exclude already-linked entries
     const selectOptions = useMemo(() => {
@@ -149,15 +152,9 @@ export function RelationManager({
 
     // ── Render ───────────────────────────────────────────────────────────────
 
-    if (relationsQuery.isPending) {
-        return (
-            <div className="flex justify-center py-4">
-                <Spin size="small" />
-            </div>
-        );
-    }
 
     return (
+        <QueryBoundary queries={[relationsQuery, targetQuery]} resource="relations">
         <div>
             {/* Header */}
             <div className="flex items-center gap-2 mb-2">
@@ -287,5 +284,6 @@ export function RelationManager({
                 </div>
             )}
         </div>
+        </QueryBoundary>
     );
 }

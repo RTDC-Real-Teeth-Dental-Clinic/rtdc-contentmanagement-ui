@@ -1,3 +1,4 @@
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Tag, Select, Input, Tooltip, Typography } from 'antd';
@@ -47,16 +48,18 @@ function AuditLogsPage() {
     const [filterEntityType, setFilterEntityType] = useState<string | null>(null);
     const [search, setSearch] = useState('');
 
-    const { data: websites = [] } = useQuery({
+    const websitesQuery = useQuery({
         queryKey: ['websites'],
         queryFn: websitesApi.getAll,
     });
+    const { data: websites = [] } = websitesQuery;
 
-    const { data, isPending } = useQuery({
+    const logsQuery = useQuery({
         queryKey: ['audit-logs', filterWebsiteId, page],
         queryFn: () => auditLogsApi.getAll({ websiteId: filterWebsiteId, page, pageSize: PAGE_SIZE }),
         placeholderData: (prev) => prev,
     });
+    const { data, isPending } = logsQuery;
 
     const items = (data?.items ?? []).filter((row) => {
         if (filterAction && row.action !== filterAction) return false;
@@ -138,6 +141,7 @@ function AuditLogsPage() {
     ];
 
     return (
+        <QueryBoundary queries={[logsQuery]} resource="audit logs">
         <div className="p-8 max-w-7xl mx-auto">
             <PageHeader
                 title={
@@ -158,6 +162,7 @@ function AuditLogsPage() {
                     onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                     allowClear
                 />
+                <QueryBoundary queries={[websitesQuery]} resource="website filters">
                 <Select
                     className="w-44"
                     options={websiteOptions}
@@ -165,6 +170,7 @@ function AuditLogsPage() {
                     onChange={(v) => { setFilterWebsiteId(v); setPage(1); }}
                     placeholder="All websites"
                 />
+                </QueryBoundary>
                 <Select
                     className="w-36"
                     options={[{ value: null, label: 'All actions' }, ...actionOptions]}
@@ -197,5 +203,6 @@ function AuditLogsPage() {
                 }}
             />
         </div>
+        </QueryBoundary>
     );
 }

@@ -1,3 +1,4 @@
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Schemas management page — list with PageHeader + TableCard + RowActions (matches Entries design)
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router';
 import {
@@ -19,7 +20,6 @@ import { schemasApi } from '../features/schemas/api';
 import { PageHeader } from '../shared/components/PageHeader';
 import { TableCard } from '../shared/components/TableCard';
 import { RowActions } from '../shared/components/RowActions';
-import { LoadingScreen } from '../shared/components/LoadingScreen';
 import { useAppToast } from '../shared/hooks/useAppToast';
 import { useDeleteConfirm } from '../shared/hooks/useDeleteConfirm';
 import type { SchemaResponseDto, SchemaFieldDto } from '../features/schemas/types';
@@ -37,10 +37,11 @@ function SchemasPage() {
     const toast = useAppToast();
     const deleteConfirm = useDeleteConfirm();
 
-    const { data: schemas, isPending } = useQuery({
+    const schemasQuery = useQuery({
         queryKey: ['schemas', websiteId],
         queryFn: () => schemasApi.getAll(websiteId),
     });
+    const { data: schemas, isPending } = schemasQuery;
 
     const deleteMutation = useMutation({
         mutationFn: (id: string) => schemasApi.delete(websiteId, id),
@@ -135,9 +136,9 @@ function SchemasPage() {
         },
     ];
 
-    if (isPending) return <LoadingScreen />;
 
     return (
+        <QueryBoundary queries={[schemasQuery]} resource="content types">
         <div className="p-8">
             <PageHeader
                 title="Content Types"
@@ -188,5 +189,6 @@ function SchemasPage() {
                 pagination={false}
             />
         </div>
+        </QueryBoundary>
     );
 }

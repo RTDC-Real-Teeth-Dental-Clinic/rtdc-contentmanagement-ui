@@ -1,3 +1,4 @@
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Roles management — list all roles, create custom roles, manage admin users
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import {
@@ -98,15 +99,17 @@ function RolesTab() {
     const claims = useJwtClaims();
     const claimedWebsiteId: string | null = claims['websiteId'] ?? null;
 
-    const { data: roles = [], isPending } = useQuery({
+    const rolesQuery = useQuery({
         queryKey: ['roles', claimedWebsiteId],
         queryFn: () => rolesApi.getAll(claimedWebsiteId),
     });
+    const { data: roles = [], isPending } = rolesQuery;
 
-    const { data: websites = [] } = useQuery({
+    const roleWebsitesQuery = useQuery({
         queryKey: ['websites'],
         queryFn: websitesApi.getAll,
     });
+    const { data: websites = [] } = roleWebsitesQuery;
 
     const websiteOptions = [
         { value: null, label: <span className="text-gray-400 italic">Global (all websites)</span> },
@@ -197,6 +200,7 @@ function RolesTab() {
     ];
 
     return (
+        <QueryBoundary queries={[rolesQuery]} resource="roles">
         <>
             <div className="flex justify-end mb-4">
                 <Button
@@ -223,6 +227,7 @@ function RolesTab() {
             {/* Create role modal */}
             <ActionModal
                 title="Create Role"
+                okDisabled={!claimedWebsiteId && (roleWebsitesQuery.isPending || roleWebsitesQuery.isError)}
                 open={createOpen}
                 onCancel={() => { setCreateOpen(false); form.resetFields(); }}
                 onOk={() => form.submit()}
@@ -248,6 +253,7 @@ function RolesTab() {
                         <Input.TextArea rows={2} placeholder="Optional description" />
                     </Form.Item>
                     {!claimedWebsiteId && (
+                        <QueryBoundary queries={[roleWebsitesQuery]} resource="websites">
                         <Form.Item
                             name="websiteId"
                             label="Scope"
@@ -255,6 +261,7 @@ function RolesTab() {
                         >
                             <Select options={websiteOptions} placeholder="Global (all websites)" allowClear />
                         </Form.Item>
+                        </QueryBoundary>
                     )}
                     <p className="text-xs text-gray-400 mt-1">
                         You can configure granular permissions after creating the role.
@@ -262,6 +269,7 @@ function RolesTab() {
                 </Form>
             </ActionModal>
         </>
+        </QueryBoundary>
     );
 }
 
@@ -282,20 +290,23 @@ function AdminUsersTab() {
     const claimedWebsiteId: string | null = claims['websiteId'] ?? null;
     const effectiveWebsiteFilter = claimedWebsiteId ?? filterWebsiteId;
 
-    const { data: websites = [] } = useQuery({
+    const userWebsitesQuery = useQuery({
         queryKey: ['websites'],
         queryFn: websitesApi.getAll,
     });
+    const { data: websites = [] } = userWebsitesQuery;
 
-    const { data: users = [], isPending } = useQuery({
+    const usersQuery = useQuery({
         queryKey: ['admin-users', effectiveWebsiteFilter],
         queryFn: () => adminUsersApi.getAll(effectiveWebsiteFilter),
     });
+    const { data: users = [], isPending } = usersQuery;
 
-    const { data: roles = [] } = useQuery({
+    const userRolesQuery = useQuery({
         queryKey: ['roles', claimedWebsiteId],
         queryFn: () => rolesApi.getAll(claimedWebsiteId),
     });
+    const { data: roles = [] } = userRolesQuery;
 
     const websiteOptions = websites.map((w) => ({ value: w.id, label: w.name }));
     const websiteOptionsWithNull = [
@@ -423,9 +434,11 @@ function AdminUsersTab() {
     ];
 
     return (
+        <QueryBoundary queries={[usersQuery]} resource="admin users">
         <>
             <div className="flex items-center justify-between mb-4 gap-3">
                 {!claimedWebsiteId && (
+                    <QueryBoundary queries={[userWebsitesQuery]} resource="websites">
                     <Select
                         className="w-52"
                         value={filterWebsiteId}
@@ -433,6 +446,7 @@ function AdminUsersTab() {
                         options={filterOptions}
                         placeholder="Filter by website"
                     />
+                    </QueryBoundary>
                 )}
                 <Button
                     type="primary"
@@ -458,6 +472,7 @@ function AdminUsersTab() {
             {/* Create user modal */}
             <ActionModal
                 title="Create Admin User"
+                okDisabled={userRolesQuery.isPending || userRolesQuery.isError || !claimedWebsiteId && (userWebsitesQuery.isPending || userWebsitesQuery.isError)}
                 open={createOpen}
                 onCancel={() => { setCreateOpen(false); form.resetFields(); }}
                 onOk={() => form.submit()}
@@ -494,10 +509,13 @@ function AdminUsersTab() {
                     >
                         <Input.Password />
                     </Form.Item>
+                    <QueryBoundary queries={[userRolesQuery]} resource="roles">
                     <Form.Item name="roleId" label="Role" rules={[{ required: true }]}>
                         <Select options={roleOptions} placeholder="Select a role" />
                     </Form.Item>
+                    </QueryBoundary>
                     {!claimedWebsiteId && (
+                        <QueryBoundary queries={[userWebsitesQuery]} resource="websites">
                         <Form.Item
                             name="websiteId"
                             label="Website"
@@ -509,6 +527,7 @@ function AdminUsersTab() {
                                 allowClear
                             />
                         </Form.Item>
+                        </QueryBoundary>
                     )}
                 </Form>
             </ActionModal>
@@ -517,6 +536,7 @@ function AdminUsersTab() {
             <ActionModal
                 title={`Edit "${editUser?.username}"`}
                 open={!!editUser}
+                okDisabled={userRolesQuery.isPending || userRolesQuery.isError || !claimedWebsiteId && (userWebsitesQuery.isPending || userWebsitesQuery.isError)}
                 onCancel={() => setEditUser(null)}
                 onOk={() => editForm.submit()}
                 confirmLoading={updateMutation.isPending}
@@ -555,10 +575,13 @@ function AdminUsersTab() {
                     >
                         <Input.Password />
                     </Form.Item>
+                    <QueryBoundary queries={[userRolesQuery]} resource="roles">
                     <Form.Item name="roleId" label="Role" rules={[{ required: true }]}>
                         <Select options={roleOptions} placeholder="Select a role" />
                     </Form.Item>
+                    </QueryBoundary>
                     {!claimedWebsiteId && (
+                        <QueryBoundary queries={[userWebsitesQuery]} resource="websites">
                         <Form.Item
                             name="websiteId"
                             label="Website"
@@ -570,6 +593,7 @@ function AdminUsersTab() {
                                 allowClear
                             />
                         </Form.Item>
+                        </QueryBoundary>
                     )}
                     <Form.Item name="isActive" label="Active" valuePropName="checked">
                         <Switch />
@@ -577,5 +601,6 @@ function AdminUsersTab() {
                 </Form>
             </ActionModal>
         </>
+        </QueryBoundary>
     );
 }

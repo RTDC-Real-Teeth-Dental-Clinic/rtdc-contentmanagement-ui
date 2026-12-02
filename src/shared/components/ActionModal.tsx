@@ -9,6 +9,7 @@ interface ActionModalProps {
     onOk: () => void;
     okText?: string;
     confirmLoading?: boolean;
+    okDisabled?: boolean;
     width?: number;
     children: ReactNode;
 }
@@ -20,6 +21,7 @@ export function ActionModal({
     onOk,
     okText = 'Save',
     confirmLoading = false,
+    okDisabled = false,
     width = 520,
     children,
 }: ActionModalProps) {
@@ -31,6 +33,7 @@ export function ActionModal({
             onOk={onOk}
             okText={okText}
             confirmLoading={confirmLoading}
+            okButtonProps={{ disabled: okDisabled }}
             destroyOnHidden
             width={width}
         >

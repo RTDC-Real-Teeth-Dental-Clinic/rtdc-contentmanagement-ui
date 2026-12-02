@@ -1,3 +1,4 @@
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 import { createFileRoute, useParams } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -116,15 +117,17 @@ function MediaPage() {
     const [dropOverFolderId, setDropOverFolderId] = useState<string | null | undefined>(undefined);
 
     // ── Queries ────────────────────────────────────────────────────────────
-    const { data: allFolders = [], isLoading: foldersLoading, isError: foldersError } = useQuery({
+    const foldersQuery = useQuery({
         queryKey: ['media-folders-all', websiteId],
         queryFn: () => mediaApi.getAllFolders(websiteId),
     });
+    const { data: allFolders = [], isLoading: foldersLoading } = foldersQuery;
 
-    const { data: assets = [] } = useQuery({
+    const assetsQuery = useQuery({
         queryKey: ['media', websiteId, selectedFolderId],
         queryFn: () => mediaApi.getAll(websiteId, selectedFolderId),
     });
+    const { data: assets = [] } = assetsQuery;
 
     // Derived
     const subFolders = allFolders
@@ -267,7 +270,8 @@ function MediaPage() {
     const toggleExpand = (id: string) =>
         setExpandedIds(prev => {
             const next = new Set(prev);
-            next.has(id) ? next.delete(id) : next.add(id);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
             return next;
         });
 
@@ -297,6 +301,7 @@ function MediaPage() {
     // ── Render ─────────────────────────────────────────────────────────────
 
     return (
+        <QueryBoundary queries={[foldersQuery, assetsQuery]} resource="media library">
         <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
 
             {/* ── Folder tree sidebar ───────────────────────────────── */}
@@ -335,11 +340,7 @@ function MediaPage() {
                             Loading folders…
                         </div>
                     )}
-                    {foldersError && (
-                        <div className="px-4 py-3 text-xs text-red-500">
-                            Could not load folders. Check the browser console for details.
-                        </div>
-                    )}
+
 
                     {/* Root-level folder tree */}
                     {allFolders
@@ -595,6 +596,7 @@ function MediaPage() {
                 </div>
             </Modal>
         </div>
+        </QueryBoundary>
     );
 }
 

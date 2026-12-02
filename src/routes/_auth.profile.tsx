@@ -1,3 +1,4 @@
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Profile page — lets the signed-in user update their display info and password.
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -54,10 +55,11 @@ function ProfilePage() {
     const [profileForm] = Form.useForm();
     const [passwordForm] = Form.useForm();
 
-    const { data: me, isPending } = useQuery({
+    const profileQuery = useQuery({
         queryKey: ['me'],
         queryFn: authApi.getMe,
     });
+    const { data: me } = profileQuery;
 
     useEffect(() => {
         if (me) profileForm.setFieldsValue({ username: me.username, email: me.email });
@@ -108,17 +110,10 @@ function ProfilePage() {
         e.target.value = '';
     };
 
-    if (isPending) {
-        return (
-            <div className="flex items-center justify-center h-96">
-                <Spin size="large" />
-            </div>
-        );
-    }
-
     const initials = getInitials(me?.username ?? 'U');
 
     return (
+        <QueryBoundary queries={[profileQuery]} resource="profile">
         <div className="min-h-screen bg-app-bg">
             <div className="max-w-5xl mx-auto px-6 pt-10 pb-12">
                 {/* ── Header row ──────────────────────────────────────────── */}
@@ -338,6 +333,7 @@ function ProfilePage() {
                 </div>
             </div>
         </div>
+        </QueryBoundary>
     );
 }
 

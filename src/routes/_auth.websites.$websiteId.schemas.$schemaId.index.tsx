@@ -1,3 +1,4 @@
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Content table for a specific schema — lists entries with status tags & actions
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router';
 import {
@@ -15,7 +16,6 @@ import {
 import { PageHeader } from '../shared/components/PageHeader';
 import { TableCard } from '../shared/components/TableCard';
 import { RowActions } from '../shared/components/RowActions';
-import { LoadingScreen } from '../shared/components/LoadingScreen';
 import { useAppToast } from '../shared/hooks/useAppToast';
 import { useDeleteConfirm } from '../shared/hooks/useDeleteConfirm';
 import {
@@ -48,20 +48,22 @@ function ContentTablePage() {
     const [locale, setLocale] = useState('en');
     const [page, setPage] = useState(1);
 
-    const { data: website } = useQuery({
+    const websiteQuery = useQuery({
         queryKey: ['websites', websiteId],
         queryFn: () => websitesApi.getById(websiteId),
     });
+    const { data: website } = websiteQuery;
 
     const { data: localeData = [] } = useLocales();
     const localeOptions = toLocaleOptions(website?.supportedLocales ?? ['en'], localeData);
 
-    const { data: schema } = useQuery({
+    const schemaQuery = useQuery({
         queryKey: ['schemas', websiteId, schemaId],
         queryFn: () => schemasApi.getById(websiteId, schemaId),
     });
+    const { data: schema } = schemaQuery;
 
-    const { data: pagedResult, isPending } = useQuery({
+    const contentQuery = useQuery({
         queryKey: ['content', websiteId, schemaId, locale, page],
         queryFn: () =>
             schemasApi.getEntries(websiteId, schemaId, {
@@ -70,6 +72,7 @@ function ContentTablePage() {
                 pageSize: 20,
             }),
     });
+    const { data: pagedResult, isPending } = contentQuery;
 
     const deleteMutation = useMutation({
         mutationFn: (id: string) => schemasApi.deleteEntry(websiteId, schemaId, id),
@@ -177,11 +180,10 @@ function ContentTablePage() {
         },
     ];
 
-    if (!schema) {
-        return <LoadingScreen />;
-    }
+    if (!schema || !website) return <QueryBoundary queries={[websiteQuery, schemaQuery, contentQuery]} resource="content entries" />;
 
     return (
+        <QueryBoundary queries={[websiteQuery, schemaQuery, contentQuery]} resource="content entries">
         <div className="p-8">
 
             {/* ── Page header ───────────────────────────────────────── */}
@@ -255,5 +257,6 @@ function ContentTablePage() {
                 scroll={{ x: 'max-content' }}
             />
         </div>
+        </QueryBoundary>
     );
 }

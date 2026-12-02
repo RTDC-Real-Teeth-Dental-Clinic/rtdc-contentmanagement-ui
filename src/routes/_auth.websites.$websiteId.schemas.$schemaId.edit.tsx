@@ -1,3 +1,4 @@
+import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Edit Schema — full-page editor matching the Entry editor layout
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -5,7 +6,6 @@ import {
     Form,
     Input,
     Button,
-    Spin,
     Typography,
     Tag,
 } from 'antd';
@@ -41,10 +41,11 @@ function EditSchemaPage() {
     const toast = useAppToast();
     const [form] = Form.useForm<SchemaFormValues>();
 
-    const { data: schema, isPending: schemaLoading } = useQuery({
+    const schemaQuery = useQuery({
         queryKey: ['schemas', websiteId, schemaId],
         queryFn: () => schemasApi.getById(websiteId, schemaId),
     });
+    const { data: schema } = schemaQuery;
 
     // Pre-populate form when schema loads
     useEffect(() => {
@@ -83,15 +84,10 @@ function EditSchemaPage() {
         }
     };
 
-    if (schemaLoading || !schema) {
-        return (
-            <div className="flex items-center justify-center h-64">
-                <Spin size="large" />
-            </div>
-        );
-    }
+    if (!schema) return <QueryBoundary queries={[schemaQuery]} resource="content type" />;
 
     return (
+        <QueryBoundary queries={[schemaQuery]} resource="content type">
         <div className="min-h-screen bg-app-bg pb-12">
 
             {/* ── Sticky Header ───────────────────────────────────── */}
@@ -302,5 +298,6 @@ function EditSchemaPage() {
                 </div>
             </div>
         </div>
+        </QueryBoundary>
     );
 }

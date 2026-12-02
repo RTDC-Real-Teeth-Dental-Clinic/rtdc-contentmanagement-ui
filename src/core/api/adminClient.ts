@@ -9,6 +9,7 @@ const BASE_URL = "";
 export const adminClient = axios.create({
   baseURL: BASE_URL,
   withCredentials: true,
+  timeout: 30_000,
 });
 
 adminClient.interceptors.request.use((config) => {
@@ -64,7 +65,7 @@ adminClient.interceptors.response.use(
         const { data } = await axios.post<{ accessToken: string }>(
           "/api/auth/refresh",
           null,
-          { withCredentials: true },
+          { withCredentials: true, timeout: 30_000 },
         );
         const newToken = data.accessToken;
         localStorage.setItem("jwt", newToken);
@@ -74,8 +75,13 @@ adminClient.interceptors.response.use(
         return adminClient(original);
       } catch (refreshErr) {
         flushQueue(refreshErr, null);
-        localStorage.removeItem("jwt");
-        window.location.href = "/login";
+        // A temporary refresh outage is recoverable from the current page.
+        // Only an explicit authentication rejection ends the local session.
+        if (axios.isAxiosError(refreshErr) && [401, 403].includes(refreshErr.response?.status ?? 0)) {
+          localStorage.removeItem("jwt");
+          delete adminClient.defaults.headers.common.Authorization;
+          window.location.href = "/login";
+        }
         return Promise.reject(refreshErr);
       } finally {
         isRefreshing = false;
