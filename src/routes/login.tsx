@@ -4,6 +4,7 @@ import { UserOutlined, LockOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { authApi } from '../features/auth/api';
 import { useAuth } from '../core/auth/AuthContext';
+import { BrandLogo } from '../shared/components/BrandLogo';
 
 const { Title, Text } = Typography;
 
@@ -32,9 +33,7 @@ function LoginPage() {
             {contextHolder}
             <div className="w-full max-w-sm">
                 <div className="text-center mb-8">
-                    <div className="text-white! font-extrabold! inline-flex items-center justify-center w-22 h-12 rounded-2xl bg-white/10 backdrop-blur mb-4">
-                        <span className="text-2xl">RTDC</span>
-                    </div>
+                    <BrandLogo className="mx-auto mb-6 h-28 w-auto" />
                     <Title level={3} className="text-white! mb-1! font-bold!">
                         Content Management
                     </Title>

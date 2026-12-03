@@ -7,6 +7,7 @@ import { LogoutOutlined, UserOutlined, TranslationOutlined, SafetyCertificateOut
 import { useQueryClient } from '@tanstack/react-query';
 import { useJwtClaims } from '../../core/auth/AuthContext';
 import { useAuth } from '../../core/auth/AuthContext';
+import { BrandLogo } from './BrandLogo';
 
 const { Text } = Typography;
 
@@ -64,11 +65,9 @@ export function AppNavbar() {
     ];
 
     return (
-        <header className="bg-primary-dark! flex items-center justify-between px-8 h-16 border-b border-white/10">
-            <Link to="/websites" className="flex items-center gap-2.5 no-underline">
-                <div className="w-14 h-7 rounded-lg bg-white/15 flex items-center justify-center text-white text-sm font-bold">
-                    RTDC
-                </div>
+        <header className="bg-primary-dark! flex items-center justify-between px-4 sm:px-8 h-16 border-b border-white/10">
+            <Link to="/websites" aria-label="RTDC websites" className="flex items-center rounded-sm no-underline">
+                <BrandLogo className="h-12 w-auto" />
             </Link>
 
             <Dropdown open={menuOpen} onOpenChange={setMenuOpen} autoFocus menu={{ items: userMenu }} trigger={['click']} placement="bottomRight">
