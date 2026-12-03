@@ -1,13 +1,14 @@
+import { PermissionButton } from '../shared/components/PermissionButton';
+import { usePermissionMutation } from '../core/auth/usePermissionMutation';
+import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Content table for a specific schema — lists entries with status tags & actions
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router';
 import {
     useQuery,
-    useMutation,
     useQueryClient,
 } from '@tanstack/react-query';
 import {
-    Button,
     Tag,
     Typography,
     Select,
@@ -37,7 +38,7 @@ export const Route = createFileRoute('/_auth/websites/$websiteId/schemas/$schema
     component: ContentTablePage,
 });
 
-function ContentTablePage() {
+function ContentTablePageContent() {
     const { websiteId, schemaId } = useParams({
         from: '/_auth/websites/$websiteId/schemas/$schemaId/',
     });
@@ -74,14 +75,14 @@ function ContentTablePage() {
     });
     const { data: pagedResult, isPending } = contentQuery;
 
-    const deleteMutation = useMutation({
+    const deleteMutation = usePermissionMutation('delete', {
         mutationFn: (id: string) => schemasApi.deleteEntry(websiteId, schemaId, id),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['content', websiteId, schemaId] });
             toast.success('The entry has been permanently deleted.');
         },
         onError: () => toast.error('Something went wrong while deleting the entry. Please try again.'),
-    });
+    }, (id) => ({ published: pagedResult?.data.some((entry) => entry.id === id && entry.status === 'published') }));
 
     const definition: SchemaFieldDto[] = schema?.definition ?? [];
 
@@ -160,7 +161,7 @@ function ContentTablePage() {
             key: 'actions',
             width: 80,
             render: (_: unknown, row: ContentEntryResponseDto) => (
-                <RowActions
+                <RowActions published={row.status === 'published'}
                     onEdit={() =>
                         navigate({
                             to: '/websites/$websiteId/schemas/$schemaId/entries/$entryId',
@@ -205,7 +206,7 @@ function ContentTablePage() {
                             size="large"
                             className="w-40"
                         />
-                        <Button
+                        <PermissionButton permission="create"
                             type="primary"
                             size="large"
                             icon={<PlusOutlined />}
@@ -217,7 +218,7 @@ function ContentTablePage() {
                             }
                         >
                             New Entry
-                        </Button>
+                        </PermissionButton>
                     </>
                 }
             />
@@ -231,7 +232,7 @@ function ContentTablePage() {
                 locale={{
                     emptyText: (
                         <Empty description="No entries yet" image={Empty.PRESENTED_IMAGE_SIMPLE}>
-                            <Button
+                            <PermissionButton permission="create"
                                 type="primary"
                                 icon={<PlusOutlined />}
                                 onClick={() =>
@@ -242,7 +243,7 @@ function ContentTablePage() {
                                 }
                             >
                                 Create first entry
-                            </Button>
+                            </PermissionButton>
                         </Empty>
                     ),
                 }}
@@ -259,4 +260,9 @@ function ContentTablePage() {
         </div>
         </QueryBoundary>
     );
+}
+
+function ContentTablePage() {
+    const { websiteId } = useParams({ strict: false });
+    return <PermissionScope module="content" websiteId={websiteId}><ContentTablePageContent /></PermissionScope>;
 }

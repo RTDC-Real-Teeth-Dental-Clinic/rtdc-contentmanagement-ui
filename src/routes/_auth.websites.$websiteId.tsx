@@ -1,3 +1,4 @@
+import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Website layout: sidebar with schemas as nav items
 import {
@@ -55,7 +56,7 @@ function NavItem({
     );
 }
 
-function WebsiteLayout() {
+function WebsiteLayoutContent() {
     const { websiteId } = useParams({ from: '/_auth/websites/$websiteId' });
     const navigate = useNavigate();
     const matchRoute = useMatchRoute();
@@ -232,4 +233,9 @@ function WebsiteLayout() {
         </div>
         </QueryBoundary>
     );
+}
+
+function WebsiteLayout() {
+    const { websiteId } = useParams({ strict: false });
+    return <PermissionScope showReadOnlyNotice={false} module="websites" websiteId={websiteId}><WebsiteLayoutContent /></PermissionScope>;
 }

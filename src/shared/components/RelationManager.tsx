@@ -1,3 +1,4 @@
+import { usePermissions } from '../../core/auth/usePermissions';
 import { QueryBoundary } from './QueryBoundary';
 /**
  * RelationManager
@@ -62,6 +63,7 @@ export interface RelationManagerProps {
     parentId: string;
     locale: string;
     disabled?: boolean;
+    published?: boolean;
     /** Field name used as the relation key, e.g. "authors", "tags". */
     relationName: string;
     relationType: RelationType;
@@ -79,11 +81,14 @@ export function RelationManager({
     parentId,
     locale,
     disabled = false,
+    published = false,
     relationName,
     relationType,
     targetSchemaSlug,
     labelField,
 }: RelationManagerProps) {
+    const { can, reason } = usePermissions({ module: 'content', published });
+    const readOnly = disabled || !can('update');
     const toast = useAppToast();
     const isMulti = relationType !== 'one-to-one';
 
@@ -124,7 +129,7 @@ export function RelationManager({
     // ── Handlers ────────────────────────────────────────────────────────────
 
     const handleSelect = (childId: string) => {
-        if (disabled) return;
+        if (readOnly) return;
         // one-to-one: atomically replace — unlink current first, then link new
         if (!isMulti && linked.length > 0) {
             unlinkMutation.mutate(linked[0].id, {
@@ -144,7 +149,7 @@ export function RelationManager({
     };
 
     const handleUnlink = (relationId: string) => {
-        if (disabled) return;
+        if (readOnly) return;
         unlinkMutation.mutate(relationId, {
             onError: () => toast.error('Failed to unlink entry. Please try again.'),
         });
@@ -156,6 +161,7 @@ export function RelationManager({
     return (
         <QueryBoundary queries={[relationsQuery, targetQuery]} resource="relations">
         <div>
+            {readOnly && <p className="text-sm text-muted">Relations are read-only. {can('update') ? 'Editing is currently unavailable.' : reason('update')}</p>}
             {/* Header */}
             <div className="flex items-center gap-2 mb-2">
                 <LinkOutlined className="text-sm text-primary" />
@@ -193,7 +199,7 @@ export function RelationManager({
                 onSelect={(childId: string | null) => childId && handleSelect(childId)}
                 loading={targetLoading || linkMutation.isPending}
                 disabled={
-                    disabled ||
+                    readOnly ||
                     (!isMulti && linked.length > 0 && !unlinkMutation.isPending) ||
                     linkMutation.isPending
                 }
@@ -254,7 +260,7 @@ export function RelationManager({
                                                 size="small"
                                                 aria-label={`Unlink ${label} from ${locale.toUpperCase()}`}
                                                 icon={<CloseOutlined aria-hidden="true" />}
-                                                disabled={disabled || unlinkMutation.isPending}
+                                                disabled={readOnly || unlinkMutation.isPending}
                                                 onClick={() => handleUnlink(r.id)}
                                             />
 

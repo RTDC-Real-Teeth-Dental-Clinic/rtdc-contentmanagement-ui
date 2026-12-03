@@ -1,3 +1,5 @@
+import { usePermissions, type Operation } from '../core/auth/usePermissions';
+import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 // API Explorer page — embedded REST client scoped to the active website
 import { createFileRoute, useParams } from '@tanstack/react-router';
@@ -134,7 +136,8 @@ function QueryParamEditor({
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
-function ApiExplorerPage() {
+function ApiExplorerPageContent() {
+    const { can, reason } = usePermissions();
     const { websiteId } = useParams({ from: '/_auth/websites/$websiteId/api-explorer' });
 
     const websiteQuery = useQuery({
@@ -200,9 +203,15 @@ function ApiExplorerPage() {
         return appendQueryParams(withPath, request.queryParams);
     }, [activeEndpoint, request]);
 
+    const requestOperation: Operation = activeEndpoint?.method === 'GET' ? 'read' : activeEndpoint?.method === 'DELETE' ? 'delete' :
+        activeEndpoint?.method === 'POST' && !activeEndpoint.path.endsWith('/relations') ? 'create' : 'update';
+    const requestRequirements = { module: activeEndpoint?.path.includes('/media/') ? 'media' as const : 'content' as const,
+        published: activeEndpoint?.method !== 'GET' && !activeEndpoint?.path.includes('/media/') };
+    const requestAllowed = can(requestOperation, requestRequirements);
+
     // ── Send request ──────────────────────────────────────────────────────
     const sendRequest = useCallback(async () => {
-        if (!activeEndpoint) return;
+        if (!activeEndpoint || !requestAllowed) return;
         setSending(true);
         setResponse(null);
 
@@ -249,7 +258,7 @@ function ApiExplorerPage() {
         } finally {
             setSending(false);
         }
-    }, [activeEndpoint, resolvedUrl, bearerToken, apiKey, request.bodyJson]);
+    }, [activeEndpoint, resolvedUrl, bearerToken, apiKey, request.bodyJson, requestAllowed]);
 
     const copyToClipboard = (text: string) => navigator.clipboard.writeText(text);
 
@@ -409,7 +418,7 @@ function ApiExplorerPage() {
                                         type="primary"
                                         icon={<SendOutlined />}
                                         onClick={sendRequest}
-                                        loading={sending}
+                                        loading={sending} disabled={!requestAllowed} title={!requestAllowed ? reason(requestOperation, requestRequirements) : undefined}
                                         className="bg-primary! border-primary! shrink-0"
                                     >
                                         Send
@@ -656,4 +665,9 @@ function EndpointAuthInfo({ auth }: { auth: Endpoint['auth'] }) {
             Accepts either <code>Authorization: Bearer &lt;JWT&gt;</code> or <code>X-API-Key</code>. Both from the auth bar are sent if present.
         </Text>
     );
+}
+
+function ApiExplorerPage() {
+    const { websiteId } = useParams({ strict: false });
+    return <PermissionScope showReadOnlyNotice={false} module="websites" websiteId={websiteId}><ApiExplorerPageContent /></PermissionScope>;
 }

@@ -1,3 +1,7 @@
+import { usePermissions } from '../core/auth/usePermissions';
+import { PermissionButton } from '../shared/components/PermissionButton';
+import { usePermissionMutation } from '../core/auth/usePermissionMutation';
+import { PermissionScope } from '../shared/components/PermissionScope';
 import type { QueryState } from '../core/api/queryState';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Websites gallery — list, create, edit, delete sites
@@ -5,11 +9,9 @@ import { createFileRoute, useNavigate, redirect } from '@tanstack/react-router';
 import {
     useQuery,
     useQueries,
-    useMutation,
     useQueryClient,
 } from '@tanstack/react-query';
 import {
-    Button,
     Form,
     Input,
     Select,
@@ -40,7 +42,7 @@ import type { WebsiteResponseDto, WebsiteSummaryDto } from '../features/websites
 import { useLocales } from '../core/locales';
 import { useAppToast } from '../shared/hooks/useAppToast';
 import { useDeleteConfirm } from '../shared/hooks/useDeleteConfirm';
-import { parseJwtPayload, useJwtClaims } from '../core/auth/AuthContext';
+import { parseJwtPayload } from '../core/auth/AuthContext';
 
 
 export const Route = createFileRoute('/_auth/websites/')({
@@ -54,13 +56,13 @@ export const Route = createFileRoute('/_auth/websites/')({
     component: WebsitesPage,
 });
 
-function WebsitesPage() {
+function WebsitesPageContent() {
     const navigate = useNavigate();
     const qc = useQueryClient();
     const toast = useAppToast();
     const deleteConfirm = useDeleteConfirm();
-    const claims = useJwtClaims();
-    const isSuperAdmin = claims['role'] === 'Super Admin';
+    const { access, can } = usePermissions();
+    const isSuperAdmin = access?.isSuperAdmin === true;
 
     const [createOpen, setCreateOpen] = useState(false);
     const [editSite, setEditSite] = useState<WebsiteResponseDto | null>(null);
@@ -89,7 +91,7 @@ function WebsitesPage() {
     const { data: localeData = [] } = localesQuery;
     const localeSelectOptions = localeData.map((l) => ({ value: l.code, label: l.label }));
 
-    const createMutation = useMutation({
+    const createMutation = usePermissionMutation('create', {
         mutationFn: websitesApi.create,
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['websites'] });
@@ -98,9 +100,9 @@ function WebsitesPage() {
             toast.success('Your new website has been created successfully.');
         },
         onError: () => toast.error('Something went wrong while creating the website. Please try again.'),
-    });
+    }, { superAdmin: true });
 
-    const updateMutation = useMutation({
+    const updateMutation = usePermissionMutation('update', {
         mutationFn: ({ id, dto }: { id: string; dto: Parameters<typeof websitesApi.update>[1] }) =>
             websitesApi.update(id, dto),
         onSuccess: () => {
@@ -111,23 +113,23 @@ function WebsitesPage() {
         onError: () => toast.error('Something went wrong while updating the website. Please try again.'),
     });
 
-    const deleteMutation = useMutation({
+    const deleteMutation = usePermissionMutation('delete', {
         mutationFn: websitesApi.delete,
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['websites'] });
             toast.success('The website has been permanently deleted.');
         },
         onError: () => toast.error('Something went wrong while deleting the website. Please try again.'),
-    });
+    }, { superAdmin: true });
 
-    const regenMutation = useMutation({
+    const regenMutation = usePermissionMutation('update', {
         mutationFn: websitesApi.regenerateKey,
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['websites'] });
             toast.success('A new API key has been generated for this website.');
         },
         onError: () => toast.error('Something went wrong while regenerating the API key. Please try again.'),
-    });
+    }, { superAdmin: true });
 
     return (
         <QueryBoundary queries={[websitesQuery]} resource="websites">
@@ -138,14 +140,14 @@ function WebsitesPage() {
                 subtitle="Manage your sites and their API keys"
                 actions={
                     isSuperAdmin && (
-                        <Button
+                        <PermissionButton
                             type="primary"
                             icon={<PlusOutlined />}
                             size="large"
                             onClick={() => setCreateOpen(true)}
                         >
                             New Website
-                        </Button>
+                        </PermissionButton>
                     )
                 }
             />
@@ -164,13 +166,13 @@ function WebsitesPage() {
                         image={Empty.PRESENTED_IMAGE_SIMPLE}
                     >
                         {isSuperAdmin && (
-                            <Button
+                            <PermissionButton
                                 type="primary"
                                 icon={<PlusOutlined />}
                                 onClick={() => setCreateOpen(true)}
                             >
                                 Create Website
-                            </Button>
+                            </PermissionButton>
                         )}
                     </Empty>
                 </div>
@@ -223,7 +225,7 @@ function WebsitesPage() {
 
             {/* ── Create Modal ──────────────────────────────────────── */}
             <ActionModal
-                title="Create New Website"
+                title="Create New Website" permission="create"
                 okDisabled={localesQuery.isPending || localesQuery.isError}
                 open={createOpen}
                 onCancel={() => { setCreateOpen(false); form.resetFields(); }}
@@ -232,7 +234,7 @@ function WebsitesPage() {
                 confirmLoading={createMutation.isPending}
                 width={520}
             >
-                <Form
+                <Form disabled={!can('create', { superAdmin: true })}
                     form={form}
                     layout="vertical"
                     onFinish={(v) => createMutation.mutate(v)}
@@ -283,7 +285,7 @@ function WebsitesPage() {
             {/* ── Edit Modal ────────────────────────────────────────── */}
             <ActionModal
                 title="Edit Website"
-                open={!!editSite}
+                open={!!editSite} permission="update"
                 okDisabled={localesQuery.isPending || localesQuery.isError}
                 onCancel={() => setEditSite(null)}
                 onOk={() => editForm.submit()}
@@ -291,7 +293,7 @@ function WebsitesPage() {
                 confirmLoading={updateMutation.isPending}
                 width={520}
             >
-                <Form
+                <Form disabled={!can('update')}
                     form={editForm}
                     layout="vertical"
                     onFinish={(v) => {
@@ -360,8 +362,8 @@ function SiteCard({
     regenLoading: boolean;
     onCopyKey: () => void;
 }) {
-    const claims = useJwtClaims();
-    const canManageKeys = claims['role'] === 'Super Admin' && !claims['websiteId'];
+    const { access } = usePermissions();
+    const canManageKeys = access?.isSuperAdmin === true;
     return (
         <div
             className="bg-white rounded-xl border border-surface-border shadow-sm p-5 cursor-pointer group transition-all duration-150 hover:shadow-md hover:border-primary/25"
@@ -377,16 +379,16 @@ function SiteCard({
                     onClick={(e) => e.stopPropagation()}
                 >
                     <Tooltip title="Open">
-                        <Button type="text" size="small" icon={<AppstoreOutlined />} onClick={onOpen} />
+                        <PermissionButton type="text" size="small" icon={<AppstoreOutlined />} onClick={onOpen} />
                     </Tooltip>
                     <Tooltip title="Edit">
-                        <Button type="text" size="small" icon={<EditOutlined />} onClick={onEdit} />
+                        <PermissionButton type="text" size="small" permission="update" aria-label="Edit website" websiteId={site.id} icon={<EditOutlined />} onClick={onEdit} />
                     </Tooltip>
                     <Tooltip title="Delete">
-                        <Button
+                        <PermissionButton
                             type="text"
                             size="small"
-                            danger
+                            danger permission="delete" superAdmin aria-label="Delete website"
                             icon={<DeleteOutlined />}
                             onClick={onDelete}
                         />
@@ -443,18 +445,18 @@ function SiteCard({
                         Hidden — copy when needed
                     </code>
                     <Tooltip title="Copy key">
-                        <Button
+                        <PermissionButton
                             size="small"
                             icon={<CopyOutlined />}
-                            onClick={onCopyKey}
+                            permission="read" superAdmin onClick={onCopyKey}
                             className="shrink-0"
                         />
                     </Tooltip>
                     <Tooltip title="Regenerate key">
-                        <Button
+                        <PermissionButton
                             size="small"
                             icon={<KeyOutlined />}
-                            onClick={onRegen}
+                            permission="update" superAdmin onClick={onRegen}
                             loading={regenLoading}
                             className="shrink-0"
                         />
@@ -513,4 +515,8 @@ function formatRelativeTime(iso: string): string {
     const days = Math.floor(hrs / 24);
     if (days < 30) return `${days}d ago`;
     return new Date(iso).toLocaleDateString();
+}
+
+function WebsitesPage() {
+    return <PermissionScope module="websites"><WebsitesPageContent /></PermissionScope>;
 }

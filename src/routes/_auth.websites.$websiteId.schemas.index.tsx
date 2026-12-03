@@ -1,13 +1,14 @@
+import { PermissionButton } from '../shared/components/PermissionButton';
+import { usePermissionMutation } from '../core/auth/usePermissionMutation';
+import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Schemas management page — list with PageHeader + TableCard + RowActions (matches Entries design)
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router';
 import {
     useQuery,
-    useMutation,
     useQueryClient,
 } from '@tanstack/react-query';
 import {
-    Button,
     Space,
     Tag,
     Typography,
@@ -30,7 +31,7 @@ export const Route = createFileRoute('/_auth/websites/$websiteId/schemas/')({
     component: SchemasPage,
 });
 
-function SchemasPage() {
+function SchemasPageContent() {
     const { websiteId } = useParams({ from: '/_auth/websites/$websiteId/schemas/' });
     const navigate = useNavigate();
     const qc = useQueryClient();
@@ -43,7 +44,7 @@ function SchemasPage() {
     });
     const { data: schemas, isPending } = schemasQuery;
 
-    const deleteMutation = useMutation({
+    const deleteMutation = usePermissionMutation('delete', {
         mutationFn: (id: string) => schemasApi.delete(websiteId, id),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['schemas', websiteId] });
@@ -144,7 +145,7 @@ function SchemasPage() {
                 title="Content Types"
                 subtitle={`${schemas?.length ?? 0} ${(schemas?.length ?? 0) === 1 ? 'schema' : 'schemas'} defined`}
                 actions={
-                    <Button
+                    <PermissionButton permission="create"
                         type="primary"
                         size="large"
                         icon={<PlusOutlined />}
@@ -156,7 +157,7 @@ function SchemasPage() {
                         }
                     >
                         New Schema
-                    </Button>
+                    </PermissionButton>
                 }
             />
 
@@ -171,7 +172,7 @@ function SchemasPage() {
                             description="No content types yet"
                             image={Empty.PRESENTED_IMAGE_SIMPLE}
                         >
-                            <Button
+                            <PermissionButton permission="create"
                                 type="primary"
                                 icon={<PlusOutlined />}
                                 onClick={() =>
@@ -182,7 +183,7 @@ function SchemasPage() {
                                 }
                             >
                                 Create your first schema
-                            </Button>
+                            </PermissionButton>
                         </Empty>
                     ),
                 }}
@@ -191,4 +192,9 @@ function SchemasPage() {
         </div>
         </QueryBoundary>
     );
+}
+
+function SchemasPage() {
+    const { websiteId } = useParams({ strict: false });
+    return <PermissionScope module="schemas" websiteId={websiteId}><SchemasPageContent /></PermissionScope>;
 }

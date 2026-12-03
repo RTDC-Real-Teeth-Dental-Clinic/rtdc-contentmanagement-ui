@@ -1,9 +1,12 @@
+import { usePermissions } from '../core/auth/usePermissions';
+import { PermissionButton } from '../shared/components/PermissionButton';
+import { usePermissionMutation } from '../core/auth/usePermissionMutation';
+import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 import { createFileRoute, useParams } from '@tanstack/react-router';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     Upload,
-    Button,
     Input,
     Dropdown,
     Typography,
@@ -92,7 +95,8 @@ interface DragItem {
 
 // ── MediaPage ──────────────────────────────────────────────────────────────────
 
-function MediaPage() {
+function MediaPageContent() {
+    const { can, reason } = usePermissions({ module: 'media' });
     const { websiteId } = useParams({ from: '/_auth/websites/$websiteId/media' });
     const qc = useQueryClient();
     const toast = useAppToast();
@@ -142,7 +146,7 @@ function MediaPage() {
     };
 
     // ── Mutations ──────────────────────────────────────────────────────────
-    const createFolderMutation = useMutation({
+    const createFolderMutation = usePermissionMutation('create', {
         mutationFn: (dto: { name: string; parentFolderId: string | null | undefined }) =>
             mediaApi.createFolder(websiteId, { name: dto.name, parentFolderId: dto.parentFolderId }),
         onSuccess: (_, vars) => {
@@ -158,7 +162,7 @@ function MediaPage() {
             toast.error(err?.response?.data?.error ?? 'Failed to create folder.'),
     });
 
-    const renameFolderMutation = useMutation({
+    const renameFolderMutation = usePermissionMutation('update', {
         mutationFn: ({ id, name }: { id: string; name: string }) =>
             mediaApi.renameFolder(websiteId, id, { name }),
         onSuccess: () => {
@@ -171,7 +175,7 @@ function MediaPage() {
             toast.error(err?.response?.data?.error ?? 'Failed to rename folder.'),
     });
 
-    const deleteFolderMutation = useMutation({
+    const deleteFolderMutation = usePermissionMutation('delete', {
         mutationFn: (id: string) => mediaApi.deleteFolder(websiteId, id),
         onSuccess: (_, id) => {
             invalidateFolders();
@@ -183,7 +187,7 @@ function MediaPage() {
             toast.error(err?.response?.data?.error ?? 'Failed to delete folder.'),
     });
 
-    const moveFolderMutation = useMutation({
+    const moveFolderMutation = usePermissionMutation('update', {
         mutationFn: ({ id, parentFolderId }: { id: string; parentFolderId: string | null }) =>
             mediaApi.moveFolder(websiteId, id, { parentFolderId }),
         onSuccess: (_, vars) => {
@@ -197,7 +201,7 @@ function MediaPage() {
             toast.error(err?.response?.data?.error ?? 'Failed to move folder.'),
     });
 
-    const uploadMutation = useMutation({
+    const uploadMutation = usePermissionMutation('create', {
         mutationFn: ({ file }: { file: File }) =>
             mediaApi.upload(websiteId, file, selectedFolderId),
         onSuccess: () => {
@@ -209,7 +213,7 @@ function MediaPage() {
             toast.error(err.response?.data?.error ?? 'Upload failed. Please try again.'),
     });
 
-    const deleteAssetMutation = useMutation({
+    const deleteAssetMutation = usePermissionMutation('delete', {
         mutationFn: (id: string) => mediaApi.delete(websiteId, id),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['media', websiteId] });
@@ -219,7 +223,7 @@ function MediaPage() {
         onError: () => toast.error('Failed to delete asset.'),
     });
 
-    const moveAssetMutation = useMutation({
+    const moveAssetMutation = usePermissionMutation('update', {
         mutationFn: ({ id, folderId }: { id: string; folderId: string | null }) =>
             mediaApi.move(websiteId, id, { folderId }),
         onSuccess: () => {
@@ -233,7 +237,7 @@ function MediaPage() {
 
     // ── Drag-and-drop handlers ─────────────────────────────────────────────
 
-    const handleDragStart = (item: DragItem) => setDragItem(item);
+    const handleDragStart = (item: DragItem) => { if (can('update')) setDragItem(item); };
 
     const handleDragEnd = () => {
         setDragItem(null);
@@ -241,14 +245,14 @@ function MediaPage() {
     };
 
     const handleDragEnter = (targetFolderId: string | null) => {
-        if (!dragItem) return;
+        if (!can('update') || !dragItem) return;
         if (dragItem.type === 'folder' && !isValidFolderDrop(allFolders, dragItem.id, targetFolderId)) return;
         setDropOverFolderId(targetFolderId);
     };
 
     const handleDrop = (targetFolderId: string | null) => {
         setDropOverFolderId(undefined);
-        if (!dragItem) return;
+        if (!can('update') || !dragItem) return;
 
         if (dragItem.type === 'folder') {
             if (!isValidFolderDrop(allFolders, dragItem.id, targetFolderId)) return;
@@ -309,10 +313,10 @@ function MediaPage() {
                 <div className="flex items-center justify-between px-3 py-2.5 border-b border-surface-border">
                     <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">Folders</span>
                     <Tooltip title="New root folder">
-                        <Button
+                        <PermissionButton
                             type="text"
                             size="small"
-                            icon={<FolderAddOutlined />}
+                            permission="create" icon={<FolderAddOutlined />}
                             onClick={() => setCreateFolderParentId(null)}
                         />
                     </Tooltip>
@@ -401,18 +405,18 @@ function MediaPage() {
                                 ))}
                             </div>
                         </div>
-                        <Button
-                            icon={<FolderAddOutlined />}
+                        <PermissionButton
+                            permission="create" icon={<FolderAddOutlined />}
                             onClick={() => setCreateFolderParentId(selectedFolderId ?? null)}
                         >
                             New Folder
-                        </Button>
+                        </PermissionButton>
                     </div>
 
                     {/* Upload zone */}
                     <div className="rounded-xl border border-dashed border-primary/30 bg-primary-light/40 mb-6">
                         <Dragger
-                            multiple
+                            multiple disabled={!can('create')}
                             showUploadList={false}
                             beforeUpload={(file) => { uploadMutation.mutate({ file }); return false; }}
                             accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.mp4,.webm"
@@ -421,7 +425,7 @@ function MediaPage() {
                             <div className="py-6">
                                 <p className="text-3xl mb-2">📁</p>
                                 <p className="font-semibold text-gray-700 text-sm">
-                                    Click or drag files to upload
+                                    {can('create') ? 'Click or drag files to upload' : reason('create')}
                                     {selectedFolder && <span className="text-primary"> into {selectedFolder.name}</span>}
                                 </p>
                                 <p className="text-muted text-xs mt-1">JPEG, PNG, WebP, GIF, PDF, MP4, WebM · Max 20 MB</p>
@@ -438,7 +442,7 @@ function MediaPage() {
                     {/* Empty state */}
                     {subFolders.length === 0 && assets.length === 0 && (
                         <Empty
-                            description={<span className="text-muted">This folder is empty — drop files here or click to upload.</span>}
+                            description={<span className="text-muted">{can('create') ? 'This folder is empty — drop files here or click to upload.' : 'This folder is empty.'}</span>}
                             image={Empty.PRESENTED_IMAGE_SIMPLE}
                         />
                     )}
@@ -526,9 +530,10 @@ function MediaPage() {
                 onCancel={() => { setCreateFolderParentId(undefined); setNewFolderName(''); }}
                 confirmLoading={createFolderMutation.isPending}
                 okText="Create"
+                okButtonProps={{ disabled: !can('create') }}
             >
                 <Input
-                    placeholder="Folder name"
+                    disabled={!can('create')} placeholder="Folder name"
                     value={newFolderName}
                     onChange={(e) => setNewFolderName(e.target.value)}
                     onPressEnter={() => {
@@ -551,9 +556,10 @@ function MediaPage() {
                 onCancel={() => { setRenameFolderTarget(null); setRenameValue(''); }}
                 confirmLoading={renameFolderMutation.isPending}
                 okText="Rename"
+                okButtonProps={{ disabled: !can('update') }}
             >
                 <Input
-                    value={renameValue}
+                    disabled={!can('update')} value={renameValue}
                     onChange={(e) => setRenameValue(e.target.value)}
                     onPressEnter={() => {
                         if (renameFolderTarget && renameValue.trim())
@@ -575,7 +581,7 @@ function MediaPage() {
                 onCancel={() => setMoveAssetTarget(null)}
                 confirmLoading={moveAssetMutation.isPending}
                 okText="Move"
-                okButtonProps={{ disabled: moveDestId === undefined }}
+                okButtonProps={{ disabled: !can('update') || moveDestId === undefined }}
             >
                 <p className="text-xs text-muted mb-3">Select destination folder:</p>
                 <div className="flex flex-col gap-1.5 max-h-64 overflow-y-auto">
@@ -639,6 +645,7 @@ function FolderTreeNode({
     onRename,
     onDelete,
 }: FolderTreeNodeProps) {
+    const { can, reason } = usePermissions({ module: 'media' });
     const children = allFolders
         .filter(f => f.parentFolderId === folder.id)
         .sort((a, b) => a.name.localeCompare(b.name));
@@ -652,12 +659,16 @@ function FolderTreeNode({
     const menuItems: MenuProps['items'] = [
         {
             key: 'new',
+            disabled: !can('create'),
+            title: !can('create') ? reason('create') : undefined,
             icon: <PlusOutlined />,
             label: 'New sub-folder',
             onClick: (e) => { e.domEvent.stopPropagation(); onNewSubfolder(folder.id); },
         },
         {
             key: 'rename',
+            disabled: !can('update'),
+            title: !can('update') ? reason('update') : undefined,
             icon: <EditOutlined />,
             label: 'Rename',
             onClick: (e) => { e.domEvent.stopPropagation(); onRename(folder); },
@@ -665,6 +676,8 @@ function FolderTreeNode({
         { type: 'divider' },
         {
             key: 'delete',
+            disabled: !can('delete'),
+            title: !can('delete') ? reason('delete') : undefined,
             icon: <DeleteOutlined />,
             label: 'Delete',
             danger: true,
@@ -675,8 +688,9 @@ function FolderTreeNode({
     return (
         <div>
             <div
-                draggable
-                onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; onDragStart({ type: 'folder', id: folder.id }); }}
+                draggable={can('update')}
+            title={!can('update') ? reason('update') : undefined}
+                onDragStart={(e) => { if (!can('update')) { e.preventDefault(); return; } e.dataTransfer.effectAllowed = 'move'; onDragStart({ type: 'folder', id: folder.id }); }}
                 onDragEnd={onDragEnd}
                 onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); onDragEnter(folder.id); }}
                 onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
@@ -767,15 +781,20 @@ function FolderCard({
     onDragOver: (e: React.DragEvent) => void;
     onDrop: (e: React.DragEvent) => void;
 }) {
+    const { can, reason } = usePermissions({ module: 'media' });
     const menuItems: MenuProps['items'] = [
         {
             key: 'new',
+            disabled: !can('create'),
+            title: !can('create') ? reason('create') : undefined,
             icon: <PlusOutlined />,
             label: 'New sub-folder',
             onClick: (e) => { e.domEvent.stopPropagation(); onNewSubfolder(); },
         },
         {
             key: 'rename',
+            disabled: !can('update'),
+            title: !can('update') ? reason('update') : undefined,
             icon: <EditOutlined />,
             label: 'Rename',
             onClick: (e) => { e.domEvent.stopPropagation(); onRename(); },
@@ -783,6 +802,8 @@ function FolderCard({
         { type: 'divider' },
         {
             key: 'delete',
+            disabled: !can('delete'),
+            title: !can('delete') ? reason('delete') : undefined,
             icon: <DeleteOutlined />,
             label: 'Delete',
             danger: true,
@@ -792,8 +813,9 @@ function FolderCard({
 
     return (
         <div
-            draggable
-            onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; onDragStart(); }}
+            draggable={can('update')}
+            title={!can('update') ? reason('update') : undefined}
+            onDragStart={(e) => { if (!can('update')) { e.preventDefault(); return; } e.dataTransfer.effectAllowed = 'move'; onDragStart(); }}
             onDragEnd={onDragEnd}
             onDragEnter={onDragEnter}
             onDragOver={onDragOver}
@@ -819,7 +841,7 @@ function FolderCard({
                 </p>
             </div>
             <Dropdown menu={{ items: menuItems }} trigger={['click']}>
-                <Button
+                <PermissionButton
                     size="small"
                     type="text"
                     icon={<MoreOutlined />}
@@ -850,10 +872,12 @@ function AssetCard({
     onDragStart: () => void;
     onDragEnd: () => void;
 }) {
+    const { can, reason } = usePermissions({ module: 'media' });
     return (
         <div
-            draggable
-            onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; onDragStart(); }}
+            draggable={can('update')}
+            title={!can('update') ? reason('update') : undefined}
+            onDragStart={(e) => { if (!can('update')) { e.preventDefault(); return; } e.dataTransfer.effectAllowed = 'move'; onDragStart(); }}
             onDragEnd={onDragEnd}
             className={`bg-white rounded-xl overflow-hidden border border-surface-border shadow-sm
                 group hover:shadow-md transition-shadow cursor-grab active:cursor-grabbing select-none
@@ -882,13 +906,13 @@ function AssetCard({
                 <p className="text-[11px] text-muted mb-2">{formatBytes(asset.sizeBytes)}</p>
                 <div className="flex gap-1">
                     <Tooltip title="Copy URL">
-                        <Button size="small" type="text" icon={<CopyOutlined />} onClick={onCopy} className="flex-1" />
+                        <PermissionButton size="small" type="text" aria-label="Copy URL" icon={<CopyOutlined />} onClick={onCopy} className="flex-1" />
                     </Tooltip>
                     <Tooltip title="Move to folder">
-                        <Button size="small" type="text" icon={<DragOutlined />} onClick={onMove} className="flex-1" />
+                        <PermissionButton size="small" type="text" permission="update" aria-label="Move to folder" icon={<DragOutlined />} onClick={onMove} className="flex-1" />
                     </Tooltip>
                     <Tooltip title="Delete">
-                        <Button size="small" type="text" danger icon={<DeleteOutlined />} onClick={onDelete} className="flex-1" />
+                        <PermissionButton size="small" type="text" danger permission="delete" aria-label="Delete asset" icon={<DeleteOutlined />} onClick={onDelete} className="flex-1" />
                     </Tooltip>
                 </div>
             </div>
@@ -963,4 +987,9 @@ function MovePickerFolderTree({
             ))}
         </>
     );
+}
+
+function MediaPage() {
+    const { websiteId } = useParams({ strict: false });
+    return <PermissionScope module="media" websiteId={websiteId}><MediaPageContent /></PermissionScope>;
 }

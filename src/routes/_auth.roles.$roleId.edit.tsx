@@ -1,9 +1,13 @@
+import { usePermissions } from '../core/auth/usePermissions';
+import { PermissionButton } from '../shared/components/PermissionButton';
+import { usePermissionMutation } from '../core/auth/usePermissionMutation';
+import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Role permission matrix editor
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-    Button,
+    Alert,
     Checkbox,
     Form,
     Input,
@@ -27,7 +31,7 @@ import {
     PERMISSION_MODULES,
     EMPTY_PERMISSIONS,
 } from '../features/roles/types';
-import type { ModulePermissionsDto } from '../features/roles/types';
+import type { ModuleKey, ModulePermissionsDto } from '../features/roles/types';
 
 export const Route = createFileRoute('/_auth/roles/$roleId/edit')({
     component: RoleEditPage,
@@ -43,23 +47,27 @@ const ACTIONS: Array<{ key: keyof ModulePermissionsDto; label: string }> = [
 
 // ── Row type for the matrix table ─────────────────────────────────────────────
 interface MatrixRow {
-    moduleKey: string;
+    moduleKey: ModuleKey;
     moduleLabel: string;
     permissions: ModulePermissionsDto;
 }
 
-function RoleEditPage() {
+function RoleEditPageContent() {
+    const { can, access, canGrant, reason } = usePermissions();
     const { roleId } = Route.useParams();
     const navigate = useNavigate();
     const qc = useQueryClient();
     const toast = useAppToast();
     const [form] = Form.useForm();
+    const watchedPermissions = Form.useWatch<Record<string, ModulePermissionsDto>>('permissions', form);
 
     const roleQuery = useQuery({
         queryKey: ['roles', roleId],
         queryFn: () => rolesApi.getById(roleId),
     });
     const { data: role } = roleQuery;
+
+    const editable = can('update') && (!!access?.isSuperAdmin || role?.websiteId === access?.websiteId && canGrant(role?.permissions ?? {}));
 
     // Populate the form when data arrives
     useEffect(() => {
@@ -76,7 +84,7 @@ function RoleEditPage() {
         form.setFieldsValue({ permissions: permFields });
     }, [role, form]);
 
-    const updateMutation = useMutation({
+    const updateMutation = usePermissionMutation('update', {
         mutationFn: (vals: Parameters<typeof rolesApi.update>[1]) =>
             rolesApi.update(roleId, vals),
         onSuccess: () => {
@@ -85,9 +93,10 @@ function RoleEditPage() {
             navigate({ to: '/roles' });
         },
         onError: () => toast.error('Failed to save role.'),
-    });
+    }, { restricted: !editable });
 
     const handleSave = () => {
+        if (!editable) return;
         form.validateFields().then((vals) => {
             const permissions: Record<string, ModulePermissionsDto> = {};
             for (const { key: mod } of PERMISSION_MODULES) {
@@ -122,7 +131,7 @@ function RoleEditPage() {
                     valuePropName="checked"
                     noStyle
                 >
-                    <Checkbox disabled={role?.isSystem && role.name === 'Super Admin'} />
+                    <Checkbox disabled={!editable || !can(action, { module: row.moduleKey }) || role?.isSystem && role.name === 'Super Admin'} />
                 </Form.Item>
             ),
         })),
@@ -133,17 +142,17 @@ function RoleEditPage() {
             width: 70,
             align: 'center' as const,
             render: (_, row: MatrixRow) => {
-                const allOn = ACTIONS.every(
-                    (a) => form.getFieldValue(['permissions', row.moduleKey, a.key]) === true,
+                const allOn = ACTIONS.filter((a) => can(a.key, { module: row.moduleKey })).every(
+                    (a) => watchedPermissions?.[row.moduleKey]?.[a.key] === true,
                 );
                 return (
                     <Switch
                         size="small"
                         checked={allOn}
-                        disabled={role?.isSystem && role.name === 'Super Admin'}
+                        disabled={!editable || !ACTIONS.some((a) => can(a.key, { module: row.moduleKey })) || role?.isSystem && role.name === 'Super Admin'}
                         onChange={(checked) => {
                             const patch: Record<string, boolean> = {};
-                            for (const { key } of ACTIONS) patch[key] = checked;
+                            for (const { key } of ACTIONS) if (can(key, { module: row.moduleKey })) patch[key] = checked;
                             form.setFieldValue(['permissions', row.moduleKey], patch);
                         }}
                     />
@@ -172,7 +181,7 @@ function RoleEditPage() {
                                 <LockOutlined className="text-gray-400" />
                             </Tooltip>
                         )}
-                        Edit Role: {role.name}
+                        {editable ? 'Edit' : 'View'} Role: {role.name}
                         {role.isSystem && (
                             <Tag color="purple" className="ml-1">
                                 System
@@ -182,26 +191,29 @@ function RoleEditPage() {
                 }
                 subtitle="Configure granular permissions per module"
                 actions={
-                    <Button
+                    <PermissionButton
                         icon={<ArrowLeftOutlined />}
                         onClick={() => navigate({ to: '/roles' })}
                     >
                         Back
-                    </Button>
+                    </PermissionButton>
                 }
             />
 
-            <Form form={form} layout="vertical">
+            {!editable && <Alert type="info" showIcon className="mb-4" title="This role is read-only"
+                description={!can('update') ? reason('update') : 'You can manage only roles for your own website whose permissions do not exceed yours. Ask a Super Admin to make this change.'} />}
+            {!access?.isSuperAdmin && <p>You can grant only permissions that you have.</p>}
+            <Form disabled={!editable} form={form} layout="vertical">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                     <Form.Item
                         name="name"
                         label="Role Name"
                         rules={[{ required: true }]}
                     >
-                        <Input disabled={role.isSystem} />
+                        <Input disabled={!editable || role.isSystem} />
                     </Form.Item>
                     <Form.Item name="description" label="Description">
-                        <Input disabled={role.isSystem} />
+                        <Input disabled={!editable || role.isSystem} />
                     </Form.Item>
                 </div>
 
@@ -228,19 +240,23 @@ function RoleEditPage() {
                 </div>
 
                 <div className="flex justify-end gap-3">
-                    <Button onClick={() => navigate({ to: '/roles' })}>Cancel</Button>
-                    <Button
+                    <PermissionButton onClick={() => navigate({ to: '/roles' })}>Cancel</PermissionButton>
+                    <PermissionButton
                         type="primary"
                         icon={<SaveOutlined />}
-                        loading={updateMutation.isPending}
+                        permission="update" loading={updateMutation.isPending}
                         onClick={handleSave}
-                        disabled={role.isSystem && role.name === 'Super Admin'}
+                        disabled={!editable || role.isSystem && role.name === 'Super Admin'}
                     >
                         Save Changes
-                    </Button>
+                    </PermissionButton>
                 </div>
             </Form>
         </div>
         </QueryBoundary>
     );
+}
+
+function RoleEditPage() {
+    return <PermissionScope module="roles"><RoleEditPageContent /></PermissionScope>;
 }

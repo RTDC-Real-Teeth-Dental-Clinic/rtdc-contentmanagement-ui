@@ -1,11 +1,14 @@
+import { usePermissions } from '../core/auth/usePermissions';
+import { PermissionButton } from '../shared/components/PermissionButton';
+import { usePermissionMutation } from '../core/auth/usePermissionMutation';
+import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Edit Schema — full-page editor matching the Entry editor layout
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     Form,
     Input,
-    Button,
     Typography,
     Tag,
 } from 'antd';
@@ -32,7 +35,8 @@ interface SchemaFormValues {
     definition: SchemaFieldDto[];
 }
 
-function EditSchemaPage() {
+function EditSchemaPageContent() {
+    const { can } = usePermissions();
     const { websiteId, schemaId } = useParams({
         from: '/_auth/websites/$websiteId/schemas/$schemaId/edit',
     });
@@ -57,7 +61,7 @@ function EditSchemaPage() {
         }
     }, [schema, form]);
 
-    const updateMutation = useMutation({
+    const updateMutation = usePermissionMutation('update', {
         mutationFn: (values: SchemaFormValues) =>
             schemasApi.update(websiteId, schemaId, {
                 name: values.name,
@@ -115,7 +119,7 @@ function EditSchemaPage() {
                     </div>
                 </div>
 
-                <Button
+                <PermissionButton permission="update"
                     type="primary"
                     size="large"
                     icon={<SaveOutlined />}
@@ -124,7 +128,7 @@ function EditSchemaPage() {
                     className="font-semibold"
                 >
                     Save Changes
-                </Button>
+                </PermissionButton>
             </div>
 
             <div className="px-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -140,7 +144,7 @@ function EditSchemaPage() {
                             </p>
                         </div>
 
-                        <Form
+                        <Form disabled={!can('update')}
                             form={form}
                             layout="vertical"
                             size="large"
@@ -198,7 +202,7 @@ function EditSchemaPage() {
                                                 />
                                             ))}
 
-                                            <Button
+                                            <PermissionButton permission="update"
                                                 type="dashed"
                                                 onClick={() => add({ name: '', type: 'string', required: false })}
                                                 block
@@ -207,7 +211,7 @@ function EditSchemaPage() {
                                                 className="mt-2 rounded-xl border-surface-border hover:border-primary/60 transition-colors"
                                             >
                                                 Add Field
-                                            </Button>
+                                            </PermissionButton>
                                         </div>
                                     )}
                                 </Form.List>
@@ -300,4 +304,9 @@ function EditSchemaPage() {
         </div>
         </QueryBoundary>
     );
+}
+
+function EditSchemaPage() {
+    const { websiteId } = useParams({ strict: false });
+    return <PermissionScope module="schemas" websiteId={websiteId}><EditSchemaPageContent /></PermissionScope>;
 }

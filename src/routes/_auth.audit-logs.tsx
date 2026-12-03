@@ -1,3 +1,4 @@
+import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -41,7 +42,7 @@ export const Route = createFileRoute('/_auth/audit-logs')({
 
 const PAGE_SIZE = 50;
 
-function AuditLogsPage() {
+function AuditLogsPageContent() {
     const [page, setPage] = useState(1);
     const [filterWebsiteId, setFilterWebsiteId] = useState<string | null>(null);
     const [filterAction, setFilterAction] = useState<string | null>(null);
@@ -205,4 +206,8 @@ function AuditLogsPage() {
         </div>
         </QueryBoundary>
     );
+}
+
+function AuditLogsPage() {
+    return <PermissionScope module="settings" superAdmin><AuditLogsPageContent /></PermissionScope>;
 }

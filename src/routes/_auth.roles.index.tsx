@@ -1,19 +1,22 @@
+import { usePermissions } from '../core/auth/usePermissions';
+import { PermissionButton } from '../shared/components/PermissionButton';
+import { usePermissionMutation } from '../core/auth/usePermissionMutation';
+import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Roles management — list all roles, create custom roles, manage admin users
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import {
     useQuery,
-    useMutation,
     useQueryClient,
 } from '@tanstack/react-query';
 import {
-    Button,
     Form,
     Input,
     Select,
     Tag,
     Tabs,
     Switch,
+    Alert,
     Badge,
     Space,
     Tooltip,
@@ -40,7 +43,6 @@ import { adminUsersApi } from '../features/admin-users/api';
 import { websitesApi } from '../features/websites/api';
 import type { RoleResponseDto } from '../features/roles/types';
 import type { AdminUserResponseDto } from '../features/admin-users/types';
-import { useJwtClaims } from '../core/auth/AuthContext';
 
 export const Route = createFileRoute('/_auth/roles/')({
     component: RolesPage,
@@ -87,7 +89,8 @@ function RolesPage() {
 
 // ── Roles Tab ─────────────────────────────────────────────────────────────────
 
-function RolesTab() {
+function RolesTabContent() {
+    const { can, access, canGrant, query: accessQuery } = usePermissions();
     const navigate = useNavigate();
     const qc = useQueryClient();
     const toast = useAppToast();
@@ -96,8 +99,7 @@ function RolesTab() {
     const [createOpen, setCreateOpen] = useState(false);
     const [form] = Form.useForm();
 
-    const claims = useJwtClaims();
-    const claimedWebsiteId: string | null = claims['websiteId'] ?? null;
+    const claimedWebsiteId = accessQuery.data?.websiteId ?? null;
 
     const rolesQuery = useQuery({
         queryKey: ['roles', claimedWebsiteId],
@@ -116,7 +118,7 @@ function RolesTab() {
         ...websites.map((w) => ({ value: w.id, label: w.name })),
     ];
 
-    const createMutation = useMutation({
+    const createMutation = usePermissionMutation('create', {
         mutationFn: rolesApi.create,
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['roles'] });
@@ -127,7 +129,7 @@ function RolesTab() {
         onError: () => toast.error('Failed to create role. Please try again.'),
     });
 
-    const deleteMutation = useMutation({
+    const deleteMutation = usePermissionMutation('delete', {
         mutationFn: rolesApi.delete,
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['roles'] });
@@ -182,7 +184,8 @@ function RolesTab() {
             title: 'Actions',
             width: 100,
             render: (_, row) => (
-                <RowActions
+                <RowActions restricted={!access?.isSuperAdmin && (row.websiteId !== access?.websiteId || !canGrant(row.permissions))}
+                    deleteDisabled={row.isSystem || row.userCount > 0}
                     onEdit={() => navigate({ to: '/roles/$roleId/edit', params: { roleId: row.id } })}
                     onDelete={() =>
                         deleteConfirm({
@@ -193,7 +196,7 @@ function RolesTab() {
                     }
                     deleteLoading={deleteMutation.isPending}
                     editTooltip="Edit permissions"
-                    deleteTooltip={row.isSystem ? 'System roles cannot be deleted' : 'Delete role'}
+                    deleteTooltip={row.isSystem ? 'System roles cannot be deleted' : row.userCount > 0 ? 'Roles with assigned users cannot be deleted' : 'Delete role'}
                 />
             ),
         },
@@ -203,13 +206,13 @@ function RolesTab() {
         <QueryBoundary queries={[rolesQuery]} resource="roles">
         <>
             <div className="flex justify-end mb-4">
-                <Button
+                <PermissionButton permission="create"
                     type="primary"
                     icon={<PlusOutlined />}
                     onClick={() => setCreateOpen(true)}
                 >
                     New Role
-                </Button>
+                </PermissionButton>
             </div>
 
             {roles.length === 0 && !isPending ? (
@@ -226,7 +229,7 @@ function RolesTab() {
 
             {/* Create role modal */}
             <ActionModal
-                title="Create Role"
+                title="Create Role" permission="create"
                 okDisabled={!claimedWebsiteId && (roleWebsitesQuery.isPending || roleWebsitesQuery.isError)}
                 open={createOpen}
                 onCancel={() => { setCreateOpen(false); form.resetFields(); }}
@@ -234,14 +237,14 @@ function RolesTab() {
                 confirmLoading={createMutation.isPending}
                 okText="Create"
             >
-                <Form
+                <Form disabled={!can('create')}
                     form={form}
                     layout="vertical"
                     onFinish={(vals) =>
                         createMutation.mutate({
                             name: vals.name,
                             description: vals.description,
-                            websiteId: vals.websiteId ?? null,
+                            websiteId: claimedWebsiteId ?? vals.websiteId ?? null,
                             permissions: {},
                         })
                     }
@@ -275,7 +278,8 @@ function RolesTab() {
 
 // ── Admin Users Tab ───────────────────────────────────────────────────────────
 
-function AdminUsersTab() {
+function AdminUsersTabContent() {
+    const { can, access, canGrant, query: accessQuery } = usePermissions();
     const qc = useQueryClient();
     const toast = useAppToast();
     const deleteConfirm = useDeleteConfirm();
@@ -286,8 +290,7 @@ function AdminUsersTab() {
     const [form] = Form.useForm();
     const [editForm] = Form.useForm();
 
-    const claims = useJwtClaims();
-    const claimedWebsiteId: string | null = claims['websiteId'] ?? null;
+    const claimedWebsiteId = accessQuery.data?.websiteId ?? null;
     const effectiveWebsiteFilter = claimedWebsiteId ?? filterWebsiteId;
 
     const userWebsitesQuery = useQuery({
@@ -317,13 +320,15 @@ function AdminUsersTab() {
         { value: null as string | null, label: 'All websites' },
         ...websiteOptions,
     ];
-    // Website Admins cannot assign Super Admin or Website Admin roles.
-    const PRIVILEGED_ROLES = ['Super Admin', 'Website Admin'];
+    // Match the API's scope and privilege ceiling, including custom roles.
     const roleOptions = roles
-        .filter((r) => !claimedWebsiteId || !PRIVILEGED_ROLES.includes(r.name))
+        .filter((r) => access?.isSuperAdmin || r.name !== 'Super Admin' && (!r.websiteId || r.websiteId === access?.websiteId) && canGrant(r.permissions))
         .map((r) => ({ value: r.id, label: r.name }));
 
-    const createMutation = useMutation({
+    const canManageUser = (user: AdminUserResponseDto) => !!access?.isSuperAdmin ||
+        user.websiteId === access?.websiteId && roles.some((role) => role.id === user.roleId && role.name !== 'Super Admin' && canGrant(role.permissions));
+
+    const createMutation = usePermissionMutation('create', {
         mutationFn: adminUsersApi.create,
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['admin-users'] });
@@ -335,7 +340,7 @@ function AdminUsersTab() {
         onError: () => toast.error('Failed to create user. Username or email may already exist.'),
     });
 
-    const updateMutation = useMutation({
+    const updateMutation = usePermissionMutation('update', {
         mutationFn: ({ id, dto }: { id: string; dto: Parameters<typeof adminUsersApi.update>[1] }) =>
             adminUsersApi.update(id, dto),
         onSuccess: () => {
@@ -347,7 +352,7 @@ function AdminUsersTab() {
         onError: () => toast.error('Failed to update user.'),
     });
 
-    const deleteMutation = useMutation({
+    const deleteMutation = usePermissionMutation('delete', {
         mutationFn: adminUsersApi.delete,
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['admin-users'] });
@@ -409,7 +414,8 @@ function AdminUsersTab() {
             title: 'Actions',
             width: 100,
             render: (_, row) => (
-                <RowActions
+                <RowActions websiteId={row.websiteId}
+                    restricted={!access?.isSuperAdmin && (row.roleName === 'Super Admin' || !roles.some((r) => r.id === row.roleId && canGrant(r.permissions)))}
                     onEdit={() => {
                         setEditUser(row);
                         editForm.setFieldsValue({
@@ -448,13 +454,13 @@ function AdminUsersTab() {
                     />
                     </QueryBoundary>
                 )}
-                <Button
+                <PermissionButton permission="create"
                     type="primary"
                     icon={<PlusOutlined />}
                     onClick={() => setCreateOpen(true)}
                 >
                     New Admin User
-                </Button>
+                </PermissionButton>
             </div>
 
             {users.length === 0 && !isPending ? (
@@ -471,7 +477,7 @@ function AdminUsersTab() {
 
             {/* Create user modal */}
             <ActionModal
-                title="Create Admin User"
+                title="Create Admin User" permission="create"
                 okDisabled={userRolesQuery.isPending || userRolesQuery.isError || !claimedWebsiteId && (userWebsitesQuery.isPending || userWebsitesQuery.isError)}
                 open={createOpen}
                 onCancel={() => { setCreateOpen(false); form.resetFields(); }}
@@ -479,7 +485,7 @@ function AdminUsersTab() {
                 confirmLoading={createMutation.isPending}
                 okText="Create"
             >
-                <Form
+                <Form disabled={!can('create')}
                     form={form}
                     layout="vertical"
                     onFinish={(vals) =>
@@ -488,7 +494,7 @@ function AdminUsersTab() {
                             email: vals.email,
                             password: vals.password,
                             roleId: vals.roleId,
-                            websiteId: vals.websiteId ?? null,
+                            websiteId: claimedWebsiteId ?? vals.websiteId ?? null,
                         })
                     }
                 >
@@ -511,7 +517,7 @@ function AdminUsersTab() {
                     </Form.Item>
                     <QueryBoundary queries={[userRolesQuery]} resource="roles">
                     <Form.Item name="roleId" label="Role" rules={[{ required: true }]}>
-                        <Select options={roleOptions} placeholder="Select a role" />
+                        <Select options={roleOptions} placeholder="Select a role" notFoundContent="No roles you can assign. Ask an administrator." />
                     </Form.Item>
                     </QueryBoundary>
                     {!claimedWebsiteId && (
@@ -535,13 +541,15 @@ function AdminUsersTab() {
             {/* Edit user modal */}
             <ActionModal
                 title={`Edit "${editUser?.username}"`}
-                open={!!editUser}
-                okDisabled={userRolesQuery.isPending || userRolesQuery.isError || !claimedWebsiteId && (userWebsitesQuery.isPending || userWebsitesQuery.isError)}
+                open={!!editUser} permission="update"
+                okDisabled={!!editUser && !canManageUser(editUser) || userRolesQuery.isPending || userRolesQuery.isError || !claimedWebsiteId && (userWebsitesQuery.isPending || userWebsitesQuery.isError)}
                 onCancel={() => setEditUser(null)}
                 onOk={() => editForm.submit()}
                 confirmLoading={updateMutation.isPending}
             >
-                <Form
+                {editUser && !canManageUser(editUser) && <Alert type="info" showIcon className="mb-4"
+                    title="This account is read-only" description="This account uses a role outside your management permissions. Ask a Super Admin to make this change." />}
+                <Form disabled={!can('update') || !!editUser && !canManageUser(editUser)}
                     form={editForm}
                     layout="vertical"
                     onFinish={(vals) =>
@@ -552,7 +560,7 @@ function AdminUsersTab() {
                                 email: vals.email,
                                 password: vals.password || undefined,
                                 roleId: vals.roleId,
-                                websiteId: vals.websiteId ?? null,
+                                websiteId: claimedWebsiteId ?? vals.websiteId ?? null,
                                 isActive: vals.isActive,
                             },
                         })
@@ -577,7 +585,7 @@ function AdminUsersTab() {
                     </Form.Item>
                     <QueryBoundary queries={[userRolesQuery]} resource="roles">
                     <Form.Item name="roleId" label="Role" rules={[{ required: true }]}>
-                        <Select options={roleOptions} placeholder="Select a role" />
+                        <Select options={roleOptions} placeholder="Select a role" notFoundContent="No roles you can assign. Ask an administrator." />
                     </Form.Item>
                     </QueryBoundary>
                     {!claimedWebsiteId && (
@@ -603,4 +611,12 @@ function AdminUsersTab() {
         </>
         </QueryBoundary>
     );
+}
+
+function RolesTab() {
+    return <PermissionScope module="roles"><RolesTabContent /></PermissionScope>;
+}
+
+function AdminUsersTab() {
+    return <PermissionScope module="users"><AdminUsersTabContent /></PermissionScope>;
 }

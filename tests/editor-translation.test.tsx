@@ -1,3 +1,5 @@
+import { accessApi } from '../src/core/auth/accessApi';
+import type { ModulePermissionsDto } from '../src/features/roles/types';
 import { useState } from 'react';
 import { App, ConfigProvider } from 'antd';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -323,4 +325,94 @@ describe('translation request recovery', () => {
     await waitFor(() => expect(screen.queryByRole('alert', { name: 'Connection error' })).toBeNull());
     expect(await screen.findByText('Linked to english')).toBeTruthy();
   });
+});
+
+
+describe('editor permissions', () => {
+  function permissions(actions: Partial<ModulePermissionsDto> = {}) {
+    vi.mocked(accessApi.get).mockResolvedValue({ userId: 'reader', websiteId: 'site', isSuperAdmin: false,
+      permissions: { content: { read: true, create: false, update: false, delete: false, publish: false, ...actions } } });
+  }
+  it('allows a reader to switch translations while keeping fields and writes disabled', async () => {
+    permissions(); render(<EditorHarness />);
+    const title = await screen.findByDisplayValue('English title');
+    expect((title as HTMLInputElement).disabled).toBe(true);
+    await switchTo('French');
+    expect((await screen.findByDisplayValue('French title') as HTMLInputElement).disabled).toBe(true);
+    for (const name of ['Publish', 'Save Draft']) {
+      const button = action(name); expect((button as HTMLButtonElement).disabled).toBe(true); fireEvent.click(button);
+    }
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+    expect(contentApi.update).not.toHaveBeenCalled();
+    expect(contentApi.createLocalization).not.toHaveBeenCalled();
+  });
+  it('keeps live content read-only without Publish, while allowing draft updates', async () => {
+    permissions({ update: true }); render(<EditorHarness />);
+    expect((await screen.findByDisplayValue('English title') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getAllByText(/Publish permission is required to change live content/).length).toBeGreaterThan(0);
+    await switchTo('French');
+    const input = await screen.findByDisplayValue('French title');
+    expect((input as HTMLInputElement).disabled).toBe(false);
+    expect((action('Publish') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(input, { target: { value: 'Draft update' } });
+    fireEvent.click(action('Save Draft'));
+    await waitFor(() => expect(contentApi.update).toHaveBeenCalledWith('site', 'articles', 'french', expect.objectContaining({ status: 'draft' })));
+  });
+  it('requires Create to add a translation even when Update is allowed', async () => {
+    permissions({ update: true }); render(<EditorHarness />);
+    await screen.findByDisplayValue('English title'); await switchTo('German');
+    expect((action('Save Draft') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(action('Save Draft'));
+    expect(contentApi.createLocalization).not.toHaveBeenCalled();
+  });
+  it('allows a creator to add a draft translation without editing existing translations', async () => {
+    permissions({ create: true }); render(<EditorHarness />);
+    expect((await screen.findByDisplayValue('English title') as HTMLInputElement).disabled).toBe(true);
+    await switchTo('German');
+    const input = screen.getByLabelText('title');
+    expect((input as HTMLInputElement).disabled).toBe(false);
+    fireEvent.change(input, { target: { value: 'German draft' } });
+    fireEvent.click(action('Save Draft'));
+    await waitFor(() => expect(contentApi.createLocalization).toHaveBeenCalledWith('site', 'articles', 'english', expect.objectContaining({ locale: 'de', status: 'draft' })));
+    expect(contentApi.update).not.toHaveBeenCalled();
+  });
+  it('does not allow Publish alone to edit or publish an existing translation', async () => {
+    permissions({ publish: true }); render(<EditorHarness />);
+    await screen.findByDisplayValue('English title'); await switchTo('French');
+    expect((action('Publish') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(action('Publish'));
+    expect(contentApi.update).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('blocks relation writes for readers', async () => {
+    permissions(); render(<EditorHarness />);
+    const unlink = await screen.findByRole('button', { name: /Unlink Linked to english/ });
+    expect((unlink as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(unlink);
+    expect(relationsApi.delete).not.toHaveBeenCalled();
+    expect(relationsApi.create).not.toHaveBeenCalled();
+  });
+  it('keeps unsaved fields through a permission-check outage while disabling saves', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<EditorHarness queryClient={client} />);
+    const input = await screen.findByDisplayValue('English title');
+    fireEvent.change(input, { target: { value: 'Keep this draft' } });
+    vi.mocked(accessApi.get).mockRejectedValueOnce(new Error('offline'));
+    await act(async () => { await client.invalidateQueries({ queryKey: ['admin-access'] }); });
+    await screen.findByRole('alert', { name: 'Connection error' });
+    expect(screen.getByDisplayValue('Keep this draft')).toBe(input);
+    expect((action('Update') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect((action('Update') as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByDisplayValue('Keep this draft')).toBe(input);
+  });
+
+  it('allows an ordinary editor with Publish to publish the selected translation', async () => {
+    permissions({ update: true, publish: true }); render(<EditorHarness />);
+    await screen.findByDisplayValue('English title'); await switchTo('French');
+    await userEvent.click(action('Publish')); await confirm('Publish');
+    expect(contentApi.update).toHaveBeenCalledWith('site', 'articles', 'french', expect.objectContaining({ status: 'published' }));
+    expect(contentApi.update).not.toHaveBeenCalledWith('site', 'articles', 'english', expect.anything());
+  });
+
 });

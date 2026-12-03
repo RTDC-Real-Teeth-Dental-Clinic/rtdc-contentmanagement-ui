@@ -1,10 +1,13 @@
+import { usePermissions } from '../core/auth/usePermissions';
+import { PermissionButton } from '../shared/components/PermissionButton';
+import { usePermissionMutation } from '../core/auth/usePermissionMutation';
+import { PermissionScope } from '../shared/components/PermissionScope';
 // Create Schema — full-page editor matching the Entry editor layout
 import { createFileRoute, useParams, useNavigate } from '@tanstack/react-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
     Form,
     Input,
-    Button,
     Typography,
     Alert,
 } from 'antd';
@@ -31,14 +34,15 @@ interface SchemaFormValues {
     definition: SchemaFieldDto[];
 }
 
-function CreateSchemaPage() {
+function CreateSchemaPageContent() {
+    const { can } = usePermissions();
     const { websiteId } = useParams({ from: '/_auth/websites/$websiteId/schemas/new' });
     const navigate = useNavigate();
     const qc = useQueryClient();
     const toast = useAppToast();
     const [form] = Form.useForm<SchemaFormValues>();
 
-    const createMutation = useMutation({
+    const createMutation = usePermissionMutation('create', {
         mutationFn: (values: SchemaFormValues) =>
             schemasApi.create(websiteId, {
                 name: values.name,
@@ -97,7 +101,7 @@ function CreateSchemaPage() {
                     </Title>
                 </div>
 
-                <Button
+                <PermissionButton permission="create"
                     type="primary"
                     size="large"
                     icon={<SaveOutlined />}
@@ -106,7 +110,7 @@ function CreateSchemaPage() {
                     className="font-semibold"
                 >
                     Create Schema
-                </Button>
+                </PermissionButton>
             </div>
 
             <div className="px-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -122,7 +126,7 @@ function CreateSchemaPage() {
                             </p>
                         </div>
 
-                        <Form
+                        <Form disabled={!can('create')}
                             form={form}
                             layout="vertical"
                             size="large"
@@ -189,7 +193,7 @@ function CreateSchemaPage() {
                                                 />
                                             ))}
 
-                                            <Button
+                                            <PermissionButton permission="create"
                                                 type="dashed"
                                                 onClick={() => add({ name: '', type: 'string', required: false })}
                                                 block
@@ -198,7 +202,7 @@ function CreateSchemaPage() {
                                                 className="mt-2 rounded-xl border-surface-border hover:border-primary/60 transition-colors"
                                             >
                                                 Add Field
-                                            </Button>
+                                            </PermissionButton>
                                         </div>
                                     )}
                                 </Form.List>
@@ -278,4 +282,9 @@ function CreateSchemaPage() {
             </div>
         </div>
     );
+}
+
+function CreateSchemaPage() {
+    const { websiteId } = useParams({ strict: false });
+    return <PermissionScope module="schemas" websiteId={websiteId} operation="create"><CreateSchemaPageContent /></PermissionScope>;
 }

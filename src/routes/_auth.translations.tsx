@@ -1,9 +1,11 @@
+import { PermissionButton } from '../shared/components/PermissionButton';
+import { usePermissionMutation } from '../core/auth/usePermissionMutation';
+import { PermissionScope } from '../shared/components/PermissionScope';
 import axios from 'axios';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 import { createFileRoute } from '@tanstack/react-router';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-    Button,
     Form,
     Input,
     Select,
@@ -44,7 +46,7 @@ export const Route = createFileRoute('/_auth/translations')({
 
 // ── Page Shell ─────────────────────────────────────────────────────────────────
 
-function TranslationsPage() {
+function TranslationsPageContent() {
     const [activeTab, setActiveTab] = useState<'translations' | 'locales'>('translations');
     const [createTranslationOpen, setCreateTranslationOpen] = useState(false);
     const [createLocaleOpen, setCreateLocaleOpen] = useState(false);
@@ -55,7 +57,7 @@ function TranslationsPage() {
                 title="Translations"
                 subtitle="Manage application languages and translation strings"
                 actions={
-                    <Button
+                    <PermissionButton permission="create"
                         type="primary"
                         size="large"
                         icon={<PlusOutlined />}
@@ -66,7 +68,7 @@ function TranslationsPage() {
                         }
                     >
                         {activeTab === 'locales' ? 'Add Language' : 'Add Translation'}
-                    </Button>
+                    </PermissionButton>
                 }
             />
 
@@ -133,7 +135,7 @@ function LocalesTab({ createOpen, onCreateClose }: LocalesTabProps) {
     });
     const { data: locales = [], isPending } = localesQuery;
 
-    const createMutation = useMutation({
+    const createMutation = usePermissionMutation('create', {
         mutationFn: localesApi.create,
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['locales'] });
@@ -145,7 +147,7 @@ function LocalesTab({ createOpen, onCreateClose }: LocalesTabProps) {
             toast.error((axios.isAxiosError<{ error: string }>(err) ? err.response?.data?.error : undefined) ?? 'Failed to add language.'),
     });
 
-    const updateMutation = useMutation({
+    const updateMutation = usePermissionMutation('update', {
         mutationFn: ({ id, dto }: { id: string; dto: UpdateLocaleDto }) =>
             localesApi.update(id, dto),
         onSuccess: () => {
@@ -156,7 +158,7 @@ function LocalesTab({ createOpen, onCreateClose }: LocalesTabProps) {
         onError: () => toast.error('Something went wrong while updating the language. Please try again.'),
     });
 
-    const deleteMutation = useMutation({
+    const deleteMutation = usePermissionMutation('delete', {
         mutationFn: localesApi.delete,
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['locales'] });
@@ -229,7 +231,7 @@ function LocalesTab({ createOpen, onCreateClose }: LocalesTabProps) {
 
             {/* Create Modal */}
             <ActionModal
-                title="Add Language"
+                title="Add Language" permission="create"
                 open={createOpen}
                 onCancel={() => { onCreateClose(); createForm.resetFields(); }}
                 onOk={() => createForm.submit()}
@@ -265,7 +267,7 @@ function LocalesTab({ createOpen, onCreateClose }: LocalesTabProps) {
             {/* Edit Modal */}
             <ActionModal
                 title={editItem ? `Edit: ${editItem.code}` : 'Edit Language'}
-                open={!!editItem}
+                open={!!editItem} permission="update"
                 onCancel={() => setEditItem(null)}
                 onOk={() => editForm.submit()}
                 okText="Save Changes"
@@ -330,7 +332,7 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
         )
         : translations;
 
-    const createMutation = useMutation({
+    const createMutation = usePermissionMutation('create', {
         mutationFn: translationsApi.create,
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['translations'] });
@@ -342,7 +344,7 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
             toast.error((axios.isAxiosError<{ error: string }>(err) ? err.response?.data?.error : undefined) ?? 'Failed to create translation.'),
     });
 
-    const updateMutation = useMutation({
+    const updateMutation = usePermissionMutation('update', {
         mutationFn: ({ id, dto }: { id: string; dto: UpdateTranslationDto }) =>
             translationsApi.update(id, dto),
         onSuccess: () => {
@@ -353,7 +355,7 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
         onError: () => toast.error('Something went wrong while updating the translation. Please try again.'),
     });
 
-    const deleteMutation = useMutation({
+    const deleteMutation = usePermissionMutation('delete', {
         mutationFn: translationsApi.delete,
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['translations'] });
@@ -448,7 +450,7 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
 
             {/* Create Modal */}
             <ActionModal
-                title="Add New Translation"
+                title="Add New Translation" permission="create"
                 open={createOpen}
                 onCancel={() => { onCreateClose(); createForm.resetFields(); }}
                 onOk={() => createForm.submit()}
@@ -487,7 +489,7 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
             {/* Edit Modal */}
             <ActionModal
                 title={editItem ? `Edit: ${editItem.key} (${editItem.locale})` : 'Edit Translation'}
-                open={!!editItem}
+                open={!!editItem} permission="update"
                 onCancel={() => setEditItem(null)}
                 onOk={() => editForm.submit()}
                 okText="Save Changes"
@@ -512,3 +514,7 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
     );
 }
 
+
+function TranslationsPage() {
+    return <PermissionScope module="translations" superAdmin><TranslationsPageContent /></PermissionScope>;
+}

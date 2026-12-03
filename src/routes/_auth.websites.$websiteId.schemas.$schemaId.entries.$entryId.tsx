@@ -1,3 +1,6 @@
+import { usePermissions } from '../core/auth/usePermissions';
+import { PermissionButton } from '../shared/components/PermissionButton';
+import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Entry editor: create or edit a content entry with localization tabs
 import { createFileRoute, useParams, useNavigate, useBlocker } from '@tanstack/react-router';
@@ -8,7 +11,6 @@ import {
 } from '@tanstack/react-query';
 import {
     Form,
-    Button,
     Select,
     Tabs,
     Spin,
@@ -46,7 +48,8 @@ export const Route = createFileRoute('/_auth/websites/$websiteId/schemas/$schema
     component: EntryEditorPage,
 });
 
-function EntryEditorPage() {
+function EntryEditorPageContent() {
+    const { can, reason } = usePermissions();
     const { websiteId, schemaId, entryId } = useParams({
         from: '/_auth/websites/$websiteId/schemas/$schemaId/entries/$entryId',
     });
@@ -145,6 +148,9 @@ function EntryEditorPage() {
     const saveMutation = useMutation({
         // Mutation arguments capture the translation at click time, rather than reading mutable tab state.
         mutationFn: (request: SaveRequest) => {
+            const operation = request.mode === 'update' ? 'update' : 'create';
+            const published = request.status === 'published' || request.mode === 'update' && localeMap[request.locale]?.status === 'published';
+            if (!can(operation, { published })) throw new Error(reason(operation, { published }));
             const dto = { data: request.data, status: request.status };
             if (request.mode === 'create')
                 return contentApi.create(website!.slug, schema!.slug, { ...dto, locale: request.locale });
@@ -177,7 +183,9 @@ function EntryEditorPage() {
     const isSaving = saveMutation.isPending && saveMutation.variables?.action === 'save';
     const isUnpublishing = saveMutation.isPending && saveMutation.variables?.action === 'unpublish';
     const interactionLocked = isValidating || confirmationOpen || saveMutation.isPending;
-    const actionsDisabled = !editorReady || interactionLocked || entryError || localizationsError || websiteQuery.isError || schemaQuery.isError;
+    const writeOperation = isNew || !currentLocaleEntry ? 'create' : 'update';
+    const canEdit = can(writeOperation, { published: !!currentLocaleEntry && isPublished });
+    const actionsDisabled = !canEdit || !editorReady || interactionLocked || entryError || localizationsError || websiteQuery.isError || schemaQuery.isError;
 
     const cancelConfirmation = useCallback(() => {
         busyRef.current = false;
@@ -197,7 +205,7 @@ function EntryEditorPage() {
     }, [saveMutation]);
 
     const handleSave = useCallback(async (status: ContentStatus = 'draft') => {
-        if (actionsDisabled || busyRef.current) return;
+        if (actionsDisabled || status === 'published' && !can('publish') || busyRef.current) return;
         busyRef.current = true;
         setIsValidating(true);
         let submitted = false;
@@ -231,7 +239,7 @@ function EntryEditorPage() {
             setIsValidating(false);
             if (!submitted) busyRef.current = false;
         }
-    }, [actionsDisabled, currentLocaleEntry, entry, isNew, form, activeLocale, language, schema, isPublished, modal, saveMutation, cancelConfirmation, saveConfirmed]);
+    }, [actionsDisabled, can, currentLocaleEntry, entry, isNew, form, activeLocale, language, schema, isPublished, modal, saveMutation, cancelConfirmation, saveConfirmed]);
 
     const handleUnpublish = () => {
         if (actionsDisabled || !currentLocaleEntry || !isPublished || busyRef.current) return;
@@ -294,21 +302,21 @@ function EntryEditorPage() {
     if (!website || !schema) return <QueryBoundary queries={requiredQueries} resource="entry translations" />;
 
     const renderActionButtons = (block = false) => <>
-        {isPublished && <Button size="large" icon={<EyeInvisibleOutlined aria-hidden="true" />} onClick={handleUnpublish}
-            loading={isUnpublishing} disabled={actionsDisabled} danger block={block}>Unpublish</Button>}
+        {isPublished && <PermissionButton permission="update" published size="large" icon={<EyeInvisibleOutlined aria-hidden="true" />} onClick={handleUnpublish}
+            loading={isUnpublishing} disabled={actionsDisabled} danger block={block}>Unpublish</PermissionButton>}
         <Tooltip title="Shortcut: ⌘S or Ctrl+S">
-            <Button size="large" icon={<SaveOutlined aria-hidden="true" />} onClick={() => handleSave(isPublished ? 'published' : 'draft')}
-                loading={isSaving} disabled={actionsDisabled} block={block}>{isPublished ? 'Update' : 'Save Draft'}</Button>
+            <PermissionButton permission={writeOperation} published={isPublished} size="large" icon={<SaveOutlined aria-hidden="true" />} onClick={() => handleSave(isPublished ? 'published' : 'draft')}
+                loading={isSaving} disabled={actionsDisabled} block={block}>{isPublished ? 'Update' : 'Save Draft'}</PermissionButton>
         </Tooltip>
-        {!isPublished && <Button type="primary" size="large" icon={<SendOutlined aria-hidden="true" />} onClick={() => handleSave('published')}
-            loading={isSaving} disabled={actionsDisabled} block={block}>Publish</Button>}
+        {!isPublished && <PermissionButton permission={writeOperation} published type="primary" size="large" icon={<SendOutlined aria-hidden="true" />} onClick={() => handleSave('published')}
+            loading={isSaving} disabled={actionsDisabled} block={block}>Publish</PermissionButton>}
     </>;
 
     const tabItems = localeOptions.map((loc) => {
         const exists = existingLocales.includes(loc.value) || (isNew && loc.value === (website?.defaultLocale ?? 'en'));
         return {
             key: loc.value,
-            disabled: actionsDisabled,
+            disabled: !editorReady || interactionLocked,
             label: (
                 <span className="flex items-center gap-1">
                     {loc.label}
@@ -378,6 +386,8 @@ function EntryEditorPage() {
                         />
                     )}
 
+                    {!canEdit && <Alert className="mb-4" type="info" showIcon title="This translation is read-only"
+                        description={reason(writeOperation, { published: !!currentLocaleEntry && isPublished })} />}
                     {/* Form Card */}
                     <div className={`bg-white border border-surface-border shadow-sm p-8 transition-shadow hover:shadow-md duration-300 ${!isNew ? 'rounded-b-2xl rounded-tr-2xl -mt-px relative z-10' : 'rounded-2xl'}`}>
                         {!currentLocaleEntry && !isNew && editorReady && (
@@ -452,6 +462,7 @@ function EntryEditorPage() {
                                                 key={`${currentLocaleEntry.id}:${f.name}`}
                                                 parentId={currentLocaleEntry.id}
                                                 locale={activeLocale}
+                                                published={isPublished}
                                                 disabled={actionsDisabled}
                                                 relationName={f.name}
                                                 relationType={f.relationType ?? 'one-to-many'}
@@ -589,4 +600,9 @@ function serializeFormValues(
     });
     delete out['_locale'];
     return out;
+}
+
+function EntryEditorPage() {
+    const { websiteId, entryId } = useParams({ strict: false });
+    return <PermissionScope module="content" websiteId={websiteId} operation={entryId === 'new' ? 'create' : 'read'}><EntryEditorPageContent /></PermissionScope>;
 }

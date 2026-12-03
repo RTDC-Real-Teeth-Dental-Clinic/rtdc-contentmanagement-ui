@@ -1,4 +1,5 @@
-import { afterEach, vi } from 'vitest';
+import { accessApi } from '../src/core/auth/accessApi';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
 afterEach(cleanup);
@@ -19,3 +20,8 @@ vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 window.HTMLElement.prototype.scrollIntoView = vi.fn();
 const getComputedStyle = window.getComputedStyle;
 window.getComputedStyle = (element) => getComputedStyle(element);
+
+vi.mock('../src/core/auth/accessApi', () => ({ accessApi: { get: vi.fn() } }));
+beforeEach(() => {
+  vi.mocked(accessApi.get).mockReset().mockResolvedValue({ userId: 'test-admin', websiteId: null, isSuperAdmin: true, permissions: {} });
+});

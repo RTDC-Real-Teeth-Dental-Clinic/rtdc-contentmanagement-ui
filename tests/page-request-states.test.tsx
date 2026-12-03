@@ -1,7 +1,9 @@
+import { accessApi } from '../src/core/auth/accessApi';
+import { Route as NewSchema } from '../src/routes/_auth.websites.$websiteId.schemas.new';
 import type { ComponentType } from 'react';
 import { App, ConfigProvider } from 'antd';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Route as Websites } from '../src/routes/_auth.websites.index';
 import { Route as WebsiteLayout } from '../src/routes/_auth.websites.$websiteId';
@@ -120,7 +122,7 @@ describe('page request failures', () => {
     let resolve!: (assets: []) => void;
     vi.mocked(mediaApi.getAll).mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
     mount(Media.options.component!);
-    expect(screen.getByRole('status').textContent).toContain('Loading media library');
+    expect((await screen.findByText('Loading media library…')).textContent).toContain('Loading media library');
     expect(screen.queryByText(/This folder is empty/)).toBeNull();
     await act(async () => resolve([]));
     expect(await screen.findByText(/This folder is empty/)).toBeTruthy();
@@ -148,7 +150,7 @@ describe('page request failures', () => {
   it('shows language access denied in the language tab', async () => {
     vi.mocked(localesApi.getAll).mockRejectedValue(failure(403));
     mount(Translations.options.component!);
-    fireEvent.click(screen.getByRole('tab', { name: /Languages/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /Languages/ }));
     expect(await screen.findByRole('alert', { name: 'Access denied' })).toBeTruthy();
     expect(screen.queryByText('No data')).toBeNull();
   });
@@ -172,5 +174,95 @@ describe('page request failures', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect((screen.getByRole('button', { name: 'Create Website' }) as HTMLButtonElement).disabled).toBe(false));
   });
+
+});
+
+
+describe('page permissions', () => {
+  const read = { read: true, create: false, update: false, delete: false, publish: false };
+  function reader() {
+    vi.mocked(accessApi.get).mockResolvedValue({ userId: 'reader', websiteId: 'site', isSuperAdmin: false,
+      permissions: { schemas: read, websites: read, media: read, roles: read, users: read, content: read } });
+  }
+  it('shows schema fields as read-only and prevents rejected saves', async () => {
+    reader(); const save = vi.spyOn(schemasApi, 'update'); mount(SchemaEdit.options.component!);
+    expect((await screen.findByDisplayValue('Articles') as HTMLInputElement).disabled).toBe(true);
+    const button = screen.getByRole('button', { name: /Save Changes/ });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(button); expect(save).not.toHaveBeenCalled();
+  });
+  it('blocks direct navigation to schema creation without Create permission', async () => {
+    reader(); const create = vi.spyOn(schemasApi, 'create'); mount(NewSchema.options.component!);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Create Schema/ })).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+  });
+  it('keeps role permissions inspectable but disables changes for readers', async () => {
+    reader(); const save = vi.spyOn(rolesApi, 'update'); mount(RoleEdit.options.component!);
+    expect((await screen.findByDisplayValue('Editor') as HTMLInputElement).disabled).toBe(true);
+    for (const checkbox of screen.getAllByRole('checkbox')) expect((checkbox as HTMLInputElement).disabled).toBe(true);
+    for (const button of screen.getAllByRole('button', { name: /Save/ })) expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(save).not.toHaveBeenCalled();
+  });
+  it('does not expose global controls or keys to an ordinary website reader', async () => {
+    reader(); mount(Websites.options.component!);
+    await screen.findByText('Test site');
+    expect(screen.queryByRole('button', { name: /New Website/ })).toBeNull();
+    expect(screen.queryByText('API Key')).toBeNull();
+    expect((screen.getByRole('button', { name: 'Edit website' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Delete website' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it('disables uploads, moves, deletes and drag operations in the read-only media library', async () => {
+    reader();
+    vi.mocked(mediaApi.getAll).mockResolvedValue([{ id: 'asset', websiteId: 'site', folderId: null, fileName: 'photo.png', contentType: 'image/png', sizeBytes: 32, url: '/media/asset', uploadedAt: website.createdAt }]);
+    const remove = vi.spyOn(mediaApi, 'delete'); const move = vi.spyOn(mediaApi, 'move'); const upload = vi.spyOn(mediaApi, 'upload');
+    mount(Media.options.component!); await screen.findByText('photo.png');
+    expect((document.querySelector('input[type="file"]') as HTMLInputElement).disabled).toBe(true);
+    expect(document.querySelector('[draggable="true"]')).toBeNull();
+    for (const name of ['Move to folder', 'Delete asset']) {
+      const button = screen.getByRole('button', { name });
+      expect((button as HTMLButtonElement).disabled).toBe(true); fireEvent.click(button);
+    }
+    expect((screen.getByRole('button', { name: /New Folder$/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Copy URL' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(remove).not.toHaveBeenCalled(); expect(move).not.toHaveBeenCalled(); expect(upload).not.toHaveBeenCalled();
+  });
+  it('prevents role managers from granting permissions they do not hold', async () => {
+    vi.mocked(accessApi.get).mockResolvedValue({ userId: 'manager', websiteId: 'site', isSuperAdmin: false,
+      permissions: { roles: { ...read, update: true }, content: read } });
+    vi.mocked(rolesApi.getById).mockResolvedValue({ ...role, websiteId: 'site', permissions: { content: read } });
+    mount(RoleEdit.options.component!); await screen.findByDisplayValue('Editor');
+    const content = within(screen.getByRole('row', { name: /^Content/ }));
+    const boxes = content.getAllByRole('checkbox') as HTMLInputElement[];
+    expect(boxes[1].disabled).toBe(false);
+    for (const index of [0, 2, 3, 4]) expect(boxes[index].disabled).toBe(true);
+    fireEvent.click(content.getByRole('switch'));
+    expect(boxes[4].checked).toBe(false);
+    expect(screen.getByText('You can grant only permissions that you have.')).toBeTruthy();
+  });
+
+  it('creates permitted roles within the manager’s verified website', async () => {
+    vi.mocked(accessApi.get).mockResolvedValue({ userId: 'manager', websiteId: 'site', isSuperAdmin: false,
+      permissions: { roles: { ...read, create: true } } });
+    const create = vi.spyOn(rolesApi, 'create').mockResolvedValue({ ...role, name: 'Reviewer', websiteId: 'site' });
+    mount(Roles.options.component!);
+    fireEvent.click(await screen.findByRole('button', { name: /New Role/ }));
+    fireEvent.change(await screen.findByLabelText('Role Name'), { target: { value: 'Reviewer' } });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Reviewer', websiteId: 'site' }), expect.anything()));
+  });
+  it('keeps user updates within the manager’s verified website when the website field is hidden', async () => {
+    vi.mocked(accessApi.get).mockResolvedValue({ userId: 'manager', websiteId: 'site', isSuperAdmin: false,
+      permissions: { roles: read, users: { ...read, update: true } } });
+    const user = { id: 'user', username: 'Alice', email: 'a@example.com', isActive: true, roleId: 'role', roleName: 'Editor', websiteId: 'site', websiteName: 'Test site', createdAt: website.createdAt, avatarUrl: null };
+    vi.mocked(adminUsersApi.getAll).mockResolvedValue([user]);
+    const update = vi.spyOn(adminUsersApi, 'update').mockResolvedValue({ ...user, username: 'Updated reader' });
+    mount(Roles.options.component!);
+    fireEvent.click(await screen.findByRole('tab', { name: /Admin Users/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.change(await screen.findByLabelText('Username'), { target: { value: 'Updated reader' } });
+    fireEvent.submit(screen.getByLabelText('Username').closest('form')!);
+    await waitFor(() => expect(update).toHaveBeenCalledWith('user', expect.objectContaining({ username: 'Updated reader', websiteId: 'site' })));
+  }, 15000);
 
 });

@@ -1,3 +1,4 @@
+import { usePermissions } from '../../core/auth/usePermissions';
 // Top navigation bar — extracted from the authenticated layout shell.
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Avatar, Dropdown, Typography } from 'antd';
@@ -15,7 +16,8 @@ export function AppNavbar() {
     const claims = useJwtClaims();
 
     const username = claims['sub'] ?? 'Admin';
-    const isSuperAdmin = claims['role'] === 'Super Admin';
+    const { access, can } = usePermissions();
+    const isSuperAdmin = access?.isSuperAdmin === true;
 
     const handleLogout = () => {
         logout();
@@ -37,12 +39,13 @@ export function AppNavbar() {
             label: 'Manage Locales',
             onClick: () => navigate({ to: '/translations' }),
         }] : []),
-        ...(isSuperAdmin ? [{
+        ...(can('read', { module: 'roles' }) || can('read', { module: 'users' }) ? [{
             key: 'roles',
             icon: <SafetyCertificateOutlined />,
             label: 'Roles & Access Control',
             onClick: () => navigate({ to: '/roles' }),
-        }, {
+        }] : []),
+        ...(isSuperAdmin ? [{
             key: 'audit-logs',
             icon: <AuditOutlined />,
             label: 'Audit Log',
