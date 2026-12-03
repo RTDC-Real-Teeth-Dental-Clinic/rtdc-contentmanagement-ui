@@ -62,7 +62,7 @@ describe('media request states', () => {
   it('shows a recoverable error inside the rich text image browser', async () => {
     vi.mocked(mediaApi.getAll).mockRejectedValueOnce(new Error('disconnected'));
     mount(<RichTextEditor websiteId="site" value="<p>Existing text</p>" />);
-    fireEvent.mouseDown(await screen.findByRole('button', { name: 'Insert Image' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Insert Image' }));
     expect(await screen.findByRole('alert', { name: 'Connection error' })).toBeTruthy();
     expect(screen.queryByText('No images in this folder')).toBeNull();
     expect(screen.getByText('Existing text')).toBeTruthy();

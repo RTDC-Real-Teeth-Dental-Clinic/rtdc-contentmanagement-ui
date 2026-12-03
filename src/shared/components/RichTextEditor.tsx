@@ -1,13 +1,14 @@
+import type { AriaAttributes, KeyboardEvent } from 'react';
 import { QueryBoundary } from './QueryBoundary';
-import { useEditor, EditorContent } from '@tiptap/react';
+import { useEditor, useEditorState, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
 import TextAlign from '@tiptap/extension-text-align';
 import Image from '@tiptap/extension-image';
-import { Button, Input as AntInput, Modal, Popover, Select, Spin, Empty, Breadcrumb, Tooltip } from 'antd';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Input as AntInput, Modal, Popover, Spin, Empty, Breadcrumb, Tooltip } from 'antd';
+import { createContext, useContext, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { mediaApi } from '../../features/media/api';
 import type { MediaAssetResponseDto, MediaFolderResponseDto } from '../../features/media/types';
@@ -44,6 +45,9 @@ const BlockquoteIcon = () => (
     </svg>
 );
 
+const ToolbarFocusContext = createContext('Text style');
+const toolbarButtonClass = (active?: boolean) => `inline-flex items-center justify-center w-7 h-7 shrink-0 rounded-lg border-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${active ? 'bg-primary text-white shadow-sm' : 'bg-transparent text-gray-600 hover:bg-gray-200 hover:text-gray-900'}`;
+
 // ── Reusable toolbar primitives ───────────────────────────────────────────────
 function Sep() {
     return <div className="w-px h-4 bg-gray-300 mx-0.5 self-center shrink-0" />;
@@ -57,17 +61,21 @@ interface TBtnProps {
     onPress: () => void;
 }
 function TBtn({ active, disabled, icon, tooltip, onPress }: TBtnProps) {
+    const tabStop = useContext(ToolbarFocusContext);
     return (
-        <Tooltip title={tooltip} mouseEnterDelay={0.6}>
-            <Button
+        <Tooltip title={tooltip} trigger={['hover', 'focus']} mouseEnterDelay={0.6}>
+            <button type="button"
                 aria-label={tooltip}
-                type={active ? 'primary' : 'text'}
-                size="small"
-                icon={icon}
+                aria-pressed={active}
+                aria-keyshortcuts={{ 'Bold (Ctrl+B)': 'Control+b Meta+b', 'Italic (Ctrl+I)': 'Control+i Meta+i',
+                    'Underline (Ctrl+U)': 'Control+u Meta+u', 'Undo (Ctrl+Z)': 'Control+z Meta+z', 'Redo (Ctrl+Y)': 'Control+y Meta+y' }[tooltip]}
+                data-toolbar-control={tooltip}
+                tabIndex={tabStop === tooltip ? 0 : -1}
                 disabled={disabled}
-                className={active ? 'shadow-sm' : 'text-gray-600 hover:text-gray-900'}
-                onMouseDown={(e) => { e.preventDefault(); onPress(); }}
-            />
+                className={toolbarButtonClass(active)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={onPress}
+            ><span aria-hidden="true">{icon}</span></button>
         </Tooltip>
     );
 }
@@ -156,16 +164,12 @@ function ImagePicker({ websiteId, open, onClose, onInsert }: ImagePickerProps) {
             <Breadcrumb
                 className="mb-4"
                 items={breadcrumb.map((crumb, index) => ({
-                    title: (
-                        <span
-                            className={index < breadcrumb.length - 1
-                                ? 'cursor-pointer text-primary hover:underline text-xs'
-                                : 'text-gray-700 font-medium text-xs'}
-                            onClick={() => { if (index < breadcrumb.length - 1) handleNavigateTo(index); }}
-                        >
-                            {index === 0 ? <HomeOutlined className="mr-1" /> : null}{crumb.name}
-                        </span>
-                    ),
+                    title: index < breadcrumb.length - 1 ? (
+                        <button type="button" className="text-primary hover:underline text-xs cursor-pointer"
+                            onClick={() => handleNavigateTo(index)}>
+                            {index === 0 ? <HomeOutlined aria-hidden="true" className="mr-1" /> : null}{crumb.name}
+                        </button>
+                    ) : <span aria-current="location" className="text-gray-700 font-medium text-xs">{crumb.name}</span>,
                 }))}
             />
 
@@ -201,7 +205,7 @@ function ImagePicker({ websiteId, open, onClose, onInsert }: ImagePickerProps) {
                             <p className="text-[11px] font-semibold text-muted uppercase tracking-wide mb-2">Images</p>
                             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
                                 {imageAssets.map((asset) => (
-                                    <button key={asset.id} type="button" onClick={() => setSelected(asset)}
+                                    <button key={asset.id} type="button" aria-label={`Select ${asset.fileName}`} aria-pressed={selected?.id === asset.id} onClick={() => setSelected(asset)}
                                         className={[
                                             'relative group rounded-xl border-2 overflow-hidden transition-all duration-150 cursor-pointer bg-gray-50 focus:outline-none w-full',
                                             selected?.id === asset.id ? 'border-blue-500 shadow-md shadow-blue-100' : 'border-transparent hover:border-blue-300',
@@ -214,7 +218,7 @@ function ImagePicker({ websiteId, open, onClose, onInsert }: ImagePickerProps) {
                                                 <CheckCircleFilled className="text-blue-500 text-base drop-shadow" />
                                             </div>
                                         )}
-                                        <div className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] px-1 py-0.5 truncate opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <div className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] px-1 py-0.5 truncate opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                                             {asset.fileName}
                                         </div>
                                     </button>
@@ -242,6 +246,7 @@ function ImagePicker({ websiteId, open, onClose, onInsert }: ImagePickerProps) {
                     <p className="text-xs font-semibold text-gray-600 mb-1">Alt text (optional)</p>
                     <AntInput
                         size="small"
+                        aria-label="Image alternative text"
                         placeholder={selected.fileName}
                         value={altText}
                         onChange={(e) => setAltText(e.target.value)}
@@ -255,7 +260,8 @@ function ImagePicker({ websiteId, open, onClose, onInsert }: ImagePickerProps) {
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
-interface RichTextEditorProps {
+interface RichTextEditorProps extends Pick<AriaAttributes, 'aria-label' | 'aria-labelledby' | 'aria-describedby' | 'aria-invalid' | 'aria-required'> {
+    id?: string;
     value?: string;
     onChange?: (html: string) => void;
     placeholder?: string;
@@ -263,7 +269,13 @@ interface RichTextEditorProps {
     websiteId?: string;
 }
 
-export function RichTextEditor({ value, onChange, placeholder, disabled, websiteId }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, placeholder, disabled, websiteId, id,
+    'aria-label': accessibleLabel = 'Rich text', 'aria-labelledby': labelledBy, 'aria-describedby': describedBy,
+    'aria-invalid': invalid, 'aria-required': required }: RichTextEditorProps) {
+    const toolbarRef = useRef<HTMLDivElement>(null);
+    const linkButtonRef = useRef<HTMLButtonElement>(null);
+    const instructionsId = useId();
+    const [tabStop, setTabStop] = useState('Text style');
     const [linkOpen, setLinkOpen] = useState(false);
     const [linkUrl, setLinkUrl] = useState('');
     const [imagePickerOpen, setImagePickerOpen] = useState(false);
@@ -273,13 +285,21 @@ export function RichTextEditor({ value, onChange, placeholder, disabled, website
     const editor = useEditor({
         immediatelyRender: false,
         extensions: [
-            StarterKit.configure({ heading: { levels: [1, 2, 3, 4] } }),
+            StarterKit.configure({ heading: { levels: [1, 2, 3, 4] }, link: false, underline: false }),
             Placeholder.configure({ placeholder: placeholder ?? 'Start typing…' }),
             Underline,
             Link.configure({ openOnClick: false, autolink: true }),
             TextAlign.configure({ types: ['heading', 'paragraph'] }),
             Image.configure({ inline: false, allowBase64: false }),
         ],
+        editorProps: { attributes: {
+            ...(id ? { id } : {}), role: 'textbox', 'aria-multiline': 'true',
+            'aria-label': accessibleLabel, 'aria-readonly': String(!!disabled),
+            ...(labelledBy ? { 'aria-labelledby': labelledBy } : {}),
+            ...(describedBy ? { 'aria-describedby': describedBy } : {}),
+            ...(invalid !== undefined ? { 'aria-invalid': String(invalid) } : {}),
+            ...(required !== undefined ? { 'aria-required': String(required) } : {}),
+        } },
         content: value ?? '',
         editable: !disabled,
         onUpdate: ({ editor }) => {
@@ -288,6 +308,43 @@ export function RichTextEditor({ value, onChange, placeholder, disabled, website
             onChange?.(html);
         },
     });
+
+    // Tiptap 3 does not re-render on transactions by default. Subscribe to the
+    // toolbar state so pressed states and history availability follow selection.
+    const toolbarState = useEditorState({ editor, selector: ({ editor: current }) => current ? {
+        bold: current.isActive('bold'), italic: current.isActive('italic'), underline: current.isActive('underline'),
+        strike: current.isActive('strike'), code: current.isActive('code'), link: current.isActive('link'),
+        bullet: current.isActive('bulletList'), ordered: current.isActive('orderedList'),
+        quote: current.isActive('blockquote'), block: current.isActive('codeBlock'),
+        left: current.isActive({ textAlign: 'left' }), center: current.isActive({ textAlign: 'center' }),
+        right: current.isActive({ textAlign: 'right' }),
+        heading: [1, 2, 3, 4].find((level) => current.isActive('heading', { level })) ?? 0,
+        undo: current.can().undo(), redo: current.can().redo(),
+    } : null });
+
+    const toolbarControls = useCallback(() => Array.from(toolbarRef.current?.querySelectorAll<HTMLButtonElement | HTMLSelectElement>('[data-toolbar-control]:not(:disabled)') ?? []), []);
+    useEffect(() => {
+        const controls = toolbarControls();
+        const current = controls.find((control) => control.dataset.toolbarControl === tabStop) ?? controls[0];
+        // Disabled history controls must never strand the toolbar's only tab stop.
+        controls.forEach((control) => { control.tabIndex = control === current ? 0 : -1; });
+    }, [tabStop, toolbarState, disabled, toolbarControls]);
+
+    const handleToolbarKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === 'Escape') {
+            event.preventDefault(); setLinkOpen(false); editor?.commands.focus(); return;
+        }
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        if (event.target instanceof HTMLSelectElement && ['Home', 'End'].includes(event.key)) return;
+        const controls = toolbarControls();
+        const index = controls.indexOf(event.target as HTMLButtonElement | HTMLSelectElement);
+        if (index < 0) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? controls.length - 1 :
+            (index + (event.key === 'ArrowRight' ? 1 : -1) + controls.length) % controls.length;
+        controls[next]?.focus();
+    };
 
     // Sync external value changes (e.g. switching locale tab resets form fields)
     useEffect(() => {
@@ -300,7 +357,7 @@ export function RichTextEditor({ value, onChange, placeholder, disabled, website
 
     // Keep editable flag in sync
     useEffect(() => {
-        editor?.setEditable(!disabled);
+        editor?.setEditable(!disabled, false);
     }, [disabled, editor]);
 
     const openLinkPopover = useCallback(() => {
@@ -310,7 +367,7 @@ export function RichTextEditor({ value, onChange, placeholder, disabled, website
     }, [editor]);
 
     const applyLink = useCallback(() => {
-        if (!editor) return;
+        if (!editor || disabled) return;
         if (!linkUrl.trim()) {
             editor.chain().focus().unsetLink().run();
         } else {
@@ -318,7 +375,7 @@ export function RichTextEditor({ value, onChange, placeholder, disabled, website
             editor.chain().focus().setLink({ href, target: '_blank' }).run();
         }
         setLinkOpen(false);
-    }, [editor, linkUrl]);
+    }, [editor, linkUrl, disabled]);
 
     const getHeadingValue = () => {
         if (!editor) return '0';
@@ -340,18 +397,22 @@ export function RichTextEditor({ value, onChange, placeholder, disabled, website
     if (!editor) return null;
 
     const linkPopoverContent = (
-        <div className="flex items-center gap-2" style={{ width: 280 }}>
+        <div role="dialog" aria-label="Insert or edit link" className="flex items-center gap-2" style={{ width: 280 }}
+            onKeyDown={(event) => { if (event.key === 'Escape') {
+                event.preventDefault(); event.stopPropagation(); setLinkOpen(false); linkButtonRef.current?.focus();
+            } }}>
             <AntInput
                 size="small"
+                aria-label="Link URL"
                 placeholder="https://example.com"
                 value={linkUrl}
                 onChange={(e) => setLinkUrl(e.target.value)}
                 onPressEnter={applyLink}
                 autoFocus
             />
-            <Button size="small" type="primary" icon={<CheckOutlined />} onClick={applyLink} />
+            <Button htmlType="button" aria-label="Apply link" size="small" type="primary" icon={<CheckOutlined />} onClick={applyLink} />
             {editor.isActive('link') && (
-                <Button size="small" danger onClick={() => {
+                <Button htmlType="button" aria-label="Remove link" size="small" danger onClick={() => {
                     editor.chain().focus().unsetLink().run();
                     setLinkOpen(false);
                 }}>
@@ -362,21 +423,29 @@ export function RichTextEditor({ value, onChange, placeholder, disabled, website
     );
 
     return (
-        <div className="border border-surface-border rounded-lg overflow-hidden transition-all duration-200 focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/10 shadow-sm bg-white">
+        <div onKeyDown={(event) => {
+            if (event.altKey && event.key === 'F10' && !disabled &&
+                (editor.view.dom.contains(event.target as Node) || toolbarRef.current?.contains(event.target as Node))) {
+                event.preventDefault();
+                (toolbarControls().find((control) => control.tabIndex === 0) ?? toolbarControls()[0])?.focus();
+            }
+        }} className="border border-surface-border rounded-lg overflow-hidden transition-all duration-200 focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/10 shadow-sm bg-white">
 
             {/* ── Toolbar ──────────────────────────────────────────────────── */}
             {!disabled && (
-                <div className="flex flex-wrap items-center gap-1 px-3 py-2 border-b border-surface-border bg-gray-50/80 backdrop-blur-sm">
+                <ToolbarFocusContext.Provider value={tabStop}>
+                <div ref={toolbarRef} role="toolbar" aria-label="Rich-text formatting" aria-describedby={instructionsId}
+                    onKeyDown={handleToolbarKeys} onFocusCapture={(event) => {
+                        const name = (event.target as HTMLElement).dataset.toolbarControl;
+                        if (name) setTabStop(name);
+                    }} className="flex flex-wrap items-center gap-1 px-3 py-2 border-b border-surface-border bg-gray-50/80 backdrop-blur-sm">
 
                     {/* Heading selector */}
-                    <Select
-                        size="small"
-                        value={getHeadingValue()}
-                        onChange={setHeading}
-                        options={HEADING_OPTIONS}
-                        style={{ width: 120 }}
-                        popupMatchSelectWidth={false}
-                    />
+                    <select aria-label="Text style" data-toolbar-control="Text style" tabIndex={tabStop === 'Text style' ? 0 : -1}
+                        value={getHeadingValue()} onChange={(event) => setHeading(event.target.value)}
+                        className="border border-surface-border rounded px-2 py-1 text-xs bg-white">
+                        {HEADING_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </select>
                     <Sep />
 
                     {/* Inline formatting */}
@@ -401,41 +470,44 @@ export function RichTextEditor({ value, onChange, placeholder, disabled, website
                     {/* Blocks */}
                     <TBtn active={editor.isActive('blockquote')} icon={<BlockquoteIcon />} tooltip="Blockquote" onPress={() => editor.chain().focus().toggleBlockquote().run()} />
                     <TBtn active={editor.isActive('codeBlock')} icon={<SnippetsOutlined />} tooltip="Code Block" onPress={() => editor.chain().focus().toggleCodeBlock().run()} />
-                    <TBtn active={false} icon={<MinusOutlined />} tooltip="Horizontal Rule" onPress={() => editor.chain().focus().setHorizontalRule().run()} />
+                    <TBtn icon={<MinusOutlined />} tooltip="Horizontal Rule" onPress={() => editor.chain().focus().setHorizontalRule().run()} />
                     <Sep />
 
                     {/* Link */}
                     <Popover
                         open={linkOpen}
-                        onOpenChange={setLinkOpen}
+                        onOpenChange={(open) => { if (open) openLinkPopover(); else setLinkOpen(false); }}
+                        destroyOnHidden
                         content={linkPopoverContent}
                         title="Insert / Edit Link"
                         trigger="click"
                         placement="bottomLeft"
                     >
                         <Tooltip title="Link" mouseEnterDelay={0.6}>
-                            <Button
-                                type={editor.isActive('link') ? 'primary' : 'text'}
-                                size="small"
-                                icon={<LinkOutlined />}
-                                className={editor.isActive('link') ? 'shadow-sm' : 'text-gray-600 hover:text-gray-900'}
-                                onMouseDown={(e) => { e.preventDefault(); openLinkPopover(); }}
-                            />
+                            <button ref={linkButtonRef} type="button" aria-label="Insert or edit link"
+                                aria-pressed={editor.isActive('link')} aria-expanded={linkOpen} aria-haspopup="dialog"
+                                data-toolbar-control="Insert or edit link" tabIndex={tabStop === 'Insert or edit link' ? 0 : -1}
+                                className={toolbarButtonClass(editor.isActive('link'))}
+                                onMouseDown={(event) => event.preventDefault()}>
+                                <LinkOutlined aria-hidden="true" />
+                            </button>
                         </Tooltip>
                     </Popover>
                     <Sep />
 
                     {/* History */}
-                    <TBtn active={false} disabled={!editor.can().undo()} icon={<UndoOutlined />} tooltip="Undo (Ctrl+Z)" onPress={() => editor.chain().focus().undo().run()} />
-                    <TBtn active={false} disabled={!editor.can().redo()} icon={<RedoOutlined />} tooltip="Redo (Ctrl+Y)" onPress={() => editor.chain().focus().redo().run()} />
+                    <TBtn disabled={!editor.can().undo()} icon={<UndoOutlined />} tooltip="Undo (Ctrl+Z)" onPress={() => editor.chain().focus().undo().run()} />
+                    <TBtn disabled={!editor.can().redo()} icon={<RedoOutlined />} tooltip="Redo (Ctrl+Y)" onPress={() => editor.chain().focus().redo().run()} />
 
                     {websiteId && (
                         <>
                             <Sep />
-                            <TBtn active={false} icon={<PictureOutlined />} tooltip="Insert Image" onPress={() => setImagePickerOpen(true)} />
+                            <TBtn icon={<PictureOutlined />} tooltip="Insert Image" onPress={() => setImagePickerOpen(true)} />
                         </>
                     )}
                 </div>
+                <p id={instructionsId} className="sr-only">Use Left and Right arrows to move between controls, Up and Down to choose text style, and Escape to return to the editor. Alt+F10 focuses the toolbar.</p>
+                </ToolbarFocusContext.Provider>
             )}
 
             {/* ── Editor area ───────────────────────────────────────────────── */}
@@ -462,9 +534,10 @@ export function RichTextEditor({ value, onChange, placeholder, disabled, website
             {websiteId && (
                 <ImagePicker
                     websiteId={websiteId}
-                    open={imagePickerOpen}
+                    open={imagePickerOpen && !disabled}
                     onClose={() => setImagePickerOpen(false)}
                     onInsert={(url, alt) => {
+                        if (disabled) return;
                         editor?.chain().focus().setImage({ src: url, alt }).run();
                         setImagePickerOpen(false);
                     }}

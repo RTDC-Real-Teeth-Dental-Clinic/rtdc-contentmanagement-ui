@@ -9,5 +9,5 @@ export function PermissionButton({ permission, module, websiteId, superAdmin, pu
   const description = denied ? reason(permission) : undefined;
   const button = <Button {...props} disabled={denied ? true : disabled} aria-description={description}
     onClick={(event) => { if (!denied) onClick?.(event); }} />;
-  return denied ? <Tooltip title={description}><span tabIndex={0} aria-label={description}>{button}</span></Tooltip> : button;
+  return denied ? <Tooltip title={description} trigger={['hover', 'focus']}><span tabIndex={0} role="note" aria-label={description}>{button}</span></Tooltip> : button;
 }

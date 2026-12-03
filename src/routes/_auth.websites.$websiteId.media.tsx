@@ -309,14 +309,14 @@ function MediaPageContent() {
         <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
 
             {/* ── Folder tree sidebar ───────────────────────────────── */}
-            <aside className="w-56 shrink-0 bg-white border-r border-surface-border flex flex-col overflow-hidden">
+            <aside aria-label="Media folders" className="w-56 shrink-0 bg-white border-r border-surface-border flex flex-col overflow-hidden">
                 <div className="flex items-center justify-between px-3 py-2.5 border-b border-surface-border">
                     <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">Folders</span>
                     <Tooltip title="New root folder">
                         <PermissionButton
                             type="text"
                             size="small"
-                            permission="create" icon={<FolderAddOutlined />}
+                            permission="create" aria-label="New root folder" icon={<FolderAddOutlined />}
                             onClick={() => setCreateFolderParentId(null)}
                         />
                     </Tooltip>
@@ -324,18 +324,19 @@ function MediaPageContent() {
 
                 <div className="flex-1 overflow-y-auto py-1">
                     {/* Root node */}
-                    <div
-                        className={`group flex items-center gap-1 py-1.5 pr-1 rounded-lg mx-1 cursor-pointer transition-colors
+                    <button type="button" data-inset-focus
+                        className={`text-left group flex items-center gap-1 py-1.5 pr-1 rounded-lg mx-1 cursor-pointer transition-colors
                             ${selectedFolderId === null ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-app-bg text-gray-700'}
                             ${isDropTarget(null) ? 'ring-2 ring-inset ring-primary bg-primary/5' : ''}`}
-                        style={{ paddingLeft: '4px' }}
+                        style={{ paddingLeft: '4px', width: 'calc(100% - 0.5rem)' }}
+                        aria-current={selectedFolderId === null ? 'location' : undefined}
                         onClick={() => navigateToFolder(null)}
                         {...dropZoneProps(null)}
                     >
                         <span className="w-4 h-4 shrink-0" />
                         <HomeOutlined className={`shrink-0 text-[13px] ${selectedFolderId === null ? 'text-primary' : 'text-[#213E9A]'}`} />
                         <span className="flex-1 text-xs truncate">All Media</span>
-                    </div>
+                    </button>
 
                     {/* Loading / error states */}
                     {foldersLoading && (
@@ -394,13 +395,11 @@ function MediaPageContent() {
                                 {breadcrumbPath.map((crumb, i) => (
                                     <span key={crumb.id ?? '__root'} className="flex items-center gap-1">
                                         {i > 0 && <span className="text-surface-border">/</span>}
-                                        <button
-                                            className={`hover:text-primary transition-colors ${i === breadcrumbPath.length - 1 ? 'text-gray-700 font-medium cursor-default' : 'cursor-pointer'}`}
-                                            onClick={() => { if (i < breadcrumbPath.length - 1) navigateToFolder(crumb.id); }}
-                                        >
-                                            {i === 0 && <HomeOutlined className="mr-0.5" />}
-                                            {crumb.name}
-                                        </button>
+                                        {i < breadcrumbPath.length - 1 ? <button type="button"
+                                            className="hover:text-primary transition-colors cursor-pointer"
+                                            onClick={() => navigateToFolder(crumb.id)}>
+                                            {i === 0 && <HomeOutlined aria-hidden="true" className="mr-0.5" />}{crumb.name}
+                                        </button> : <span aria-current="location" className="text-gray-700 font-medium">{crumb.name}</span>}
                                     </span>
                                 ))}
                             </div>
@@ -695,31 +694,26 @@ function FolderTreeNode({
                 onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); onDragEnter(folder.id); }}
                 onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
                 onDrop={(e) => { e.preventDefault(); e.stopPropagation(); onDrop(folder.id); }}
-                onClick={() => onSelect(folder.id)}
                 className={`group flex items-center gap-1 py-1.5 pr-1 rounded-lg mx-1 cursor-pointer transition-colors
                     ${isSelected ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-app-bg text-gray-700'}
                     ${isDropTarget ? 'ring-2 ring-inset ring-primary bg-primary/5' : ''}
                     ${isDraggingThis ? 'opacity-40' : ''}`}
                 style={{ paddingLeft: `${depth * 12 + 4}px` }}
             >
-                <button
+                {hasChildren ? <button type="button" aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${folder.name}`} aria-expanded={isExpanded}
                     className="w-4 h-4 flex items-center justify-center shrink-0 text-muted hover:text-gray-700 rounded"
-                    onClick={(e) => { e.stopPropagation(); if (hasChildren) onToggleExpand(folder.id); }}
-                >
-                    {hasChildren
-                        ? (isExpanded
-                            ? <DownOutlined className="text-[9px]" />
-                            : <RightOutlined className="text-[9px]" />)
-                        : null}
+                    onClick={() => onToggleExpand(folder.id)}>
+                    {isExpanded ? <DownOutlined aria-hidden="true" className="text-[9px]" /> : <RightOutlined aria-hidden="true" className="text-[9px]" />}
+                </button> : <span className="w-4 h-4 shrink-0" />}
+                <button type="button" aria-label={`Open folder ${folder.name}`} aria-current={isSelected ? 'location' : undefined}
+                    onClick={() => onSelect(folder.id)} className="min-w-0 flex flex-1 items-center gap-1 text-left py-1 cursor-pointer">
+                    <FolderOutlined aria-hidden="true" className={`shrink-0 text-[13px] ${isSelected ? 'text-primary' : 'text-amber-400'}`} />
+                    <span className="flex-1 text-xs truncate">{folder.name}</span>
+                    {folder.assetCount > 0 && <span className="text-[10px] text-muted tabular-nums shrink-0">{folder.assetCount}</span>}
                 </button>
-                <FolderOutlined className={`shrink-0 text-[13px] ${isSelected ? 'text-primary' : 'text-amber-400'}`} />
-                <span className="flex-1 text-xs truncate">{folder.name}</span>
-                {folder.assetCount > 0 && (
-                    <span className="text-[10px] text-muted tabular-nums shrink-0">{folder.assetCount}</span>
-                )}
                 <Dropdown menu={{ items: menuItems }} trigger={['click']}>
-                    <button
-                        className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-black/5 shrink-0"
+                    <button type="button" aria-label={`Actions for folder ${folder.name}`}
+                        className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity p-0.5 rounded hover:bg-black/5 shrink-0"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <MoreOutlined className="text-[11px] text-muted" />
@@ -824,8 +818,9 @@ function FolderCard({
                 hover:shadow-md transition-all cursor-pointer select-none
                 ${isDropTarget ? 'border-primary ring-2 ring-primary/30 bg-primary/5' : 'border-surface-border hover:border-primary/40'}
                 ${isDragging ? 'opacity-40' : ''}`}
-            onClick={onOpen}
         >
+            <button type="button" aria-label={`Open folder ${folder.name}`} onClick={onOpen}
+                className="flex flex-1 min-w-0 items-center gap-3 text-left cursor-pointer">
             <div className="shrink-0 w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
                 <FolderOpenOutlined className="text-2xl text-blue-400" />
             </div>
@@ -840,12 +835,13 @@ function FolderCard({
                     )}
                 </p>
             </div>
+            </button>
             <Dropdown menu={{ items: menuItems }} trigger={['click']}>
-                <PermissionButton
+                <PermissionButton aria-label={`Actions for folder ${folder.name}`}
                     size="small"
                     type="text"
                     icon={<MoreOutlined />}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                    className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0"
                     onClick={(e) => e.stopPropagation()}
                 />
             </Dropdown>
@@ -936,15 +932,15 @@ function MovePickerRow({
     onClick: () => void;
 }) {
     return (
-        <div
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-colors
+        <button type="button" aria-label={label} aria-pressed={isSelected}
+            className={`text-left flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-colors
                 ${isSelected ? 'border-primary bg-primary/5' : 'border-surface-border hover:border-primary/40'}`}
             style={{ marginLeft: `${depth * 16}px` }}
             onClick={onClick}
         >
             <span className="text-muted">{icon}</span>
             <span className="text-sm flex-1">{label}</span>
-        </div>
+        </button>
     );
 }
 

@@ -107,3 +107,21 @@ body {
 .ant-tabs-card.ant-tabs-small > .ant-tabs-nav .ant-tabs-tab {
   border-radius: 0.5rem 0.5rem 0 0 !important;
 }
+
+/* Native and library controls share a visible keyboard focus indicator. */
+:where(button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [role="textbox"]):focus-visible {
+  outline: 2px solid var(--color-primary) !important;
+  outline-offset: 3px !important;
+}
+[data-inset-focus]:focus-visible {
+  outline-offset: -3px !important;
+}
+header :focus-visible {
+  outline-color: white !important;
+}
+@media (forced-colors: active) {
+  :where(button, a[href], input, select, textarea, [tabindex], [role="textbox"]):focus-visible,
+  header :focus-visible {
+    outline-color: Highlight !important;
+  }
+}

@@ -41,7 +41,7 @@ function NavItem({
     onClick: () => void;
 }) {
     return (
-        <button
+        <button type="button" aria-current={active ? 'page' : undefined}
             onClick={onClick}
             className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer border-0 text-left ${active
                 ? 'bg-[#213E9A]/10 text-[#213E9A]'
@@ -114,7 +114,7 @@ function WebsiteLayoutContent() {
         <QueryBoundary queries={[websiteQuery]} resource="website">
         <div className="flex min-h-[calc(100vh-64px)]">
             {/* ── Sidebar ───────────────────────────────────────────────── */}
-            <aside className="w-60 shrink-0 bg-white border-r border-surface-border flex flex-col overflow-hidden">
+            <aside aria-label="Website navigation" className="w-60 shrink-0 bg-white border-r border-surface-border flex flex-col overflow-hidden">
                 {/* Site identity */}
                 <div className="p-4 border-b border-surface-border">
                     <button
@@ -146,7 +146,7 @@ function WebsiteLayoutContent() {
                             Content Types
                         </span>
                         <Tooltip title="Manage Schemas">
-                            <button
+                            <button type="button" aria-label="Manage schemas"
                                 onClick={() =>
                                     navigate({
                                         to: '/websites/$websiteId/schemas',

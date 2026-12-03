@@ -366,8 +366,7 @@ function SiteCard({
     const canManageKeys = access?.isSuperAdmin === true;
     return (
         <div
-            className="bg-white rounded-xl border border-surface-border shadow-sm p-5 cursor-pointer group transition-all duration-150 hover:shadow-md hover:border-primary/25"
-            onClick={onOpen}
+            className="bg-white rounded-xl border border-surface-border shadow-sm p-5 group transition-all duration-150 hover:shadow-md hover:border-primary/25"
         >
             {/* Header row */}
             <div className="flex items-start justify-between mb-3">
@@ -375,11 +374,10 @@ function SiteCard({
                     <GlobalOutlined className="text-[#213E9A] text-lg" />
                 </div>
                 <div
-                    className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={(e) => e.stopPropagation()}
+                    className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
                 >
                     <Tooltip title="Open">
-                        <PermissionButton type="text" size="small" icon={<AppstoreOutlined />} onClick={onOpen} />
+                        <PermissionButton aria-label={`Open website ${site.name}`} type="text" size="small" icon={<AppstoreOutlined />} onClick={onOpen} />
                     </Tooltip>
                     <Tooltip title="Edit">
                         <PermissionButton type="text" size="small" permission="update" aria-label="Edit website" websiteId={site.id} icon={<EditOutlined />} onClick={onEdit} />
@@ -398,7 +396,7 @@ function SiteCard({
 
             {/* Name + slug */}
             <h3 className="text-sm font-semibold text-gray-900 mb-2 leading-snug">
-                {site.name}
+                <button type="button" onClick={onOpen} aria-label={`Open website ${site.name}`} className="text-left cursor-pointer hover:underline">{site.name}</button>
             </h3>
             <Tag color="blue" className="mb-3! text-xs">
                 {site.slug}
@@ -437,7 +435,6 @@ function SiteCard({
             {/* API keys are fetched only on explicit request by Super Admins. */}
             {canManageKeys && <div
                 className="border-t border-surface-border pt-3"
-                onClick={(e) => e.stopPropagation()}
             >
                 <p className="text-[11px] text-muted font-medium mb-1.5">API Key</p>
                 <div className="flex items-center gap-1.5">
@@ -447,7 +444,7 @@ function SiteCard({
                     <Tooltip title="Copy key">
                         <PermissionButton
                             size="small"
-                            icon={<CopyOutlined />}
+                            aria-label={`Copy API key for ${site.name}`} icon={<CopyOutlined />}
                             permission="read" superAdmin onClick={onCopyKey}
                             className="shrink-0"
                         />
@@ -455,7 +452,7 @@ function SiteCard({
                     <Tooltip title="Regenerate key">
                         <PermissionButton
                             size="small"
-                            icon={<KeyOutlined />}
+                            aria-label={`Regenerate API key for ${site.name}`} icon={<KeyOutlined />}
                             permission="update" superAdmin onClick={onRegen}
                             loading={regenLoading}
                             className="shrink-0"

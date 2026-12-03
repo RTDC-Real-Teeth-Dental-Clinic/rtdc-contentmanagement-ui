@@ -65,7 +65,7 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
                     rules={[{ required: true, message: 'Required' }]}
                     className="mb-0"
                 >
-                    <Input placeholder="field_name" size="middle" />
+                    <Input aria-label={`Field ${name + 1} name`} placeholder="field_name" size="middle" />
                 </Form.Item>
 
                 <Form.Item
@@ -73,7 +73,7 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
                     name={[name, 'type']}
                     className="mb-0"
                 >
-                    <Select
+                    <Select aria-label={`Field ${name + 1} type`}
                         options={FIELD_TYPES}
                         size="middle"
                         optionRender={(opt) =>
@@ -99,13 +99,13 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
                     valuePropName="checked"
                     className="mb-0 flex justify-center"
                 >
-                    <Switch size="small" checkedChildren="Req" unCheckedChildren="Opt" />
+                    <Switch aria-label={`Field ${name + 1} required`} size="small" checkedChildren="Req" unCheckedChildren="Opt" />
                 </Form.Item>
 
                 <Button
                     type="text"
                     danger
-                    icon={<MinusCircleOutlined />}
+                    aria-label={`Remove field ${name + 1}`} icon={<MinusCircleOutlined />}
                     onClick={onRemove}
                     className="mt-1"
                     size="small"

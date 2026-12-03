@@ -121,7 +121,7 @@ function ProfilePage() {
                     {/* Avatar with click-to-upload */}
                     <Tooltip title="Change profile picture" placement="bottom">
                         <button
-                            type="button"
+                            type="button" aria-label="Change profile picture"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={avatarMutation.isPending}
                             className="relative w-24 h-24 rounded-2xl shrink-0 overflow-hidden group cursor-pointer border-0 p-0 bg-transparent shadow-md"
@@ -140,7 +140,7 @@ function ProfilePage() {
                                 </div>
                             )}
                             {/* Hover overlay */}
-                            <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                                 {avatarMutation.isPending
                                     ? <Spin size="small" className="[&_.ant-spin-dot-item]:bg-white!" />
                                     : <CameraOutlined className="text-white text-xl" />

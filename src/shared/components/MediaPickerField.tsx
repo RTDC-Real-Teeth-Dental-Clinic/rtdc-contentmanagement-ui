@@ -78,21 +78,22 @@ function SelectedPreview({ assets, multi, onRemove, onOpen, disabled }: Selected
                         {!disabled && (
                             <button
                                 type="button"
+                                aria-label={`Remove ${asset.fileName}`} data-inset-focus
                                 onClick={() => onRemove(asset.id)}
-                                className="absolute top-0.5 right-0.5 opacity-0 group-hover:opacity-100 transition-opacity bg-white rounded-full leading-none border-0 cursor-pointer p-0"
+                                className="absolute z-10 top-0.5 right-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity bg-white rounded-full leading-none border-0 cursor-pointer p-0"
                             >
                                 <CloseCircleFilled className="text-red-500 text-sm drop-shadow" />
                             </button>
                         )}
                         <Tooltip title={`${asset.fileName} (${humanSize(asset.sizeBytes)})`}>
-                            <div className="absolute inset-0" />
+                            <div className="absolute inset-0 pointer-events-none" />
                         </Tooltip>
                     </div>
                 ))}
 
                 {multi && !disabled && (
                     <button
-                        type="button"
+                        type="button" aria-label="Add media"
                         onClick={onOpen}
                         className="w-20 h-20 rounded-lg border-2 border-dashed border-gray-300 hover:border-blue-400 flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-blue-500 transition-colors cursor-pointer bg-transparent"
                     >
@@ -144,7 +145,7 @@ function FolderRow({ folder, onOpen }: { folder: MediaFolderResponseDto; onOpen:
 function AssetThumb({ asset, selected, onClick }: { asset: MediaAssetResponseDto; selected: boolean; onClick: () => void }) {
     return (
         <button
-            type="button"
+            type="button" aria-label={`Select ${asset.fileName}`} aria-pressed={selected}
             onClick={onClick}
             className={[
                 'relative group rounded-xl border-2 overflow-hidden text-left transition-all duration-150 cursor-pointer bg-gray-50 focus:outline-none w-full',
@@ -165,7 +166,7 @@ function AssetThumb({ asset, selected, onClick }: { asset: MediaAssetResponseDto
                     <CheckCircleFilled className="text-blue-500 text-base drop-shadow" />
                 </div>
             )}
-            <div className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] px-1 py-0.5 truncate opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] px-1 py-0.5 truncate opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                 {asset.fileName}
             </div>
         </button>
@@ -211,19 +212,12 @@ function PickerBrowser({ websiteId, breadcrumb, onNavigateInto, onNavigateTo, pe
             <Breadcrumb
                 className="mb-4"
                 items={breadcrumb.map((crumb, index) => ({
-                    title: (
-                        <span
-                            className={
-                                index < breadcrumb.length - 1
-                                    ? 'cursor-pointer text-primary hover:underline text-xs'
-                                    : 'text-gray-700 font-medium text-xs'
-                            }
-                            onClick={() => { if (index < breadcrumb.length - 1) onNavigateTo(index); }}
-                        >
-                            {index === 0 ? <HomeOutlined className="mr-1" /> : null}
-                            {crumb.name}
-                        </span>
-                    ),
+                    title: index < breadcrumb.length - 1 ? (
+                        <button type="button" className="text-primary hover:underline text-xs cursor-pointer"
+                            onClick={() => onNavigateTo(index)}>
+                            {index === 0 ? <HomeOutlined aria-hidden="true" className="mr-1" /> : null}{crumb.name}
+                        </button>
+                    ) : <span aria-current="location" className="text-gray-700 font-medium text-xs">{crumb.name}</span>,
                 }))}
             />
 

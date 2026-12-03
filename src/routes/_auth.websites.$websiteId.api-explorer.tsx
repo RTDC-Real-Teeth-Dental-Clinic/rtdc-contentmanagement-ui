@@ -102,19 +102,19 @@ function QueryParamEditor({
             {params.map((p, i) => (
                 <div key={i} className="flex items-center gap-2">
                     <Input
-                        placeholder="key"
+                        aria-label={`Parameter ${i + 1} name`} placeholder="key"
                         value={p.name}
                         onChange={(e) => updateRow(i, 'name', e.target.value)}
                         className="text-xs font-mono flex-1"
                     />
                     <Input
-                        placeholder="value"
+                        aria-label={`Parameter ${i + 1} value`} placeholder="value"
                         value={p.value}
                         onChange={(e) => updateRow(i, 'value', e.target.value)}
                         className="text-xs font-mono flex-1"
                     />
                     <button
-                        onClick={() => removeRow(i)}
+                        type="button" aria-label={`Remove parameter ${i + 1}`} onClick={() => removeRow(i)}
                         className="text-gray-400 hover:text-red-500 bg-transparent border-0 cursor-pointer p-0 leading-none"
                     >
                         <DeleteOutlined className="text-xs" />
@@ -407,7 +407,7 @@ function ApiExplorerPageContent() {
                                         </code>
                                         <Tooltip title="Copy URL">
                                             <button
-                                                onClick={() => copyToClipboard(resolvedUrl)}
+                                                type="button" aria-label="Copy request URL" onClick={() => copyToClipboard(resolvedUrl)}
                                                 className="px-3 py-2 text-gray-400 hover:text-gray-700 bg-transparent border-0 border-l border-surface-border cursor-pointer"
                                             >
                                                 <CopyOutlined className="text-sm" />
@@ -572,7 +572,7 @@ function ApiExplorerPageContent() {
                                             <div className="w-px h-4 bg-surface-border" />
                                             <Tooltip title="Copy response body">
                                                 <button
-                                                    onClick={() => copyToClipboard(response.body)}
+                                                    type="button" aria-label="Copy response body" onClick={() => copyToClipboard(response.body)}
                                                     className="flex items-center gap-1 text-xs text-muted hover:text-gray-700 bg-transparent border-0 cursor-pointer p-0 transition-colors"
                                                 >
                                                     <CopyOutlined />

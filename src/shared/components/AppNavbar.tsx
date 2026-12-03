@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { usePermissions } from '../../core/auth/usePermissions';
 // Top navigation bar — extracted from the authenticated layout shell.
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -11,6 +12,7 @@ const { Text } = Typography;
 
 export function AppNavbar() {
     const { logout } = useAuth();
+    const [menuOpen, setMenuOpen] = useState(false);
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const claims = useJwtClaims();
@@ -69,8 +71,8 @@ export function AppNavbar() {
                 </div>
             </Link>
 
-            <Dropdown menu={{ items: userMenu }} placement="bottomRight">
-                <button className="flex items-center gap-2.5 cursor-pointer bg-transparent border-0 p-0 rounded-lg hover:bg-white/10 px-2 py-1.5 transition-colors">
+            <Dropdown open={menuOpen} onOpenChange={setMenuOpen} autoFocus menu={{ items: userMenu }} trigger={['click']} placement="bottomRight">
+                <button type="button" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`Account menu for ${username}`} className="flex items-center gap-2.5 cursor-pointer bg-transparent border-0 p-0 rounded-lg hover:bg-white/10 px-2 py-1.5 transition-colors">
                     <Avatar size={30} icon={<UserOutlined />} className="bg-primary!" />
                     <Text className="text-white/80! text-sm hidden sm:inline font-medium">
                         {username}
