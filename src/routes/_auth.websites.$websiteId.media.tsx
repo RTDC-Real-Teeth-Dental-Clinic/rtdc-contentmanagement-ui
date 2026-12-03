@@ -1,3 +1,4 @@
+import { ResponsiveSidebar } from '../shared/components/ResponsiveSidebar';
 import { usePermissions } from '../core/auth/usePermissions';
 import { PermissionButton } from '../shared/components/PermissionButton';
 import { usePermissionMutation } from '../core/auth/usePermissionMutation';
@@ -306,10 +307,10 @@ function MediaPageContent() {
 
     return (
         <QueryBoundary queries={[foldersQuery, assetsQuery]} resource="media library">
-        <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
+        <div className="flex min-w-0 flex-col lg:flex-row lg:h-[calc(100dvh-4rem)] lg:overflow-hidden">
 
             {/* ── Folder tree sidebar ───────────────────────────────── */}
-            <aside aria-label="Media folders" className="w-56 shrink-0 bg-white border-r border-surface-border flex flex-col overflow-hidden">
+            <ResponsiveSidebar label="Media folders" triggerLabel="Browse folders" className="w-56 shrink-0 bg-white border-r border-surface-border flex flex-col overflow-hidden">
                 <div className="flex items-center justify-between px-3 py-2.5 border-b border-surface-border">
                     <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">Folders</span>
                     <Tooltip title="New root folder">
@@ -330,7 +331,7 @@ function MediaPageContent() {
                             ${isDropTarget(null) ? 'ring-2 ring-inset ring-primary bg-primary/5' : ''}`}
                         style={{ paddingLeft: '4px', width: 'calc(100% - 0.5rem)' }}
                         aria-current={selectedFolderId === null ? 'location' : undefined}
-                        onClick={() => navigateToFolder(null)}
+                        data-sidebar-close onClick={() => navigateToFolder(null)}
                         {...dropZoneProps(null)}
                     >
                         <span className="w-4 h-4 shrink-0" />
@@ -379,14 +380,14 @@ function MediaPageContent() {
                             />
                         ))}
                 </div>
-            </aside>
+            </ResponsiveSidebar>
 
             {/* ── Content area ──────────────────────────────────────── */}
-            <div className="flex-1 overflow-y-auto">
-                <div className="p-8">
+            <div className="min-w-0 flex-1 lg:overflow-y-auto">
+                <div className="p-4 sm:p-8">
 
                     {/* Header */}
-                    <div className="flex items-start justify-between mb-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
                         <div>
                             <h2 className="text-2xl font-bold text-gray-900 mb-1">
                                 {selectedFolder?.name ?? 'All Media'}
@@ -450,7 +451,7 @@ function MediaPageContent() {
                     {subFolders.length > 0 && (
                         <section className="mb-6">
                             <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">Folders</p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+                            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-2">
                                 {subFolders.map(folder => (
                                     <FolderCard
                                         key={folder.id}
@@ -483,7 +484,7 @@ function MediaPageContent() {
                     {assets.length > 0 && (
                         <section>
                             <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">Files</p>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,168px),1fr))] gap-4">
                                 {assets.map(asset => (
                                     <AssetCard
                                         key={asset.id}
@@ -706,7 +707,7 @@ function FolderTreeNode({
                     {isExpanded ? <DownOutlined aria-hidden="true" className="text-[9px]" /> : <RightOutlined aria-hidden="true" className="text-[9px]" />}
                 </button> : <span className="w-4 h-4 shrink-0" />}
                 <button type="button" aria-label={`Open folder ${folder.name}`} aria-current={isSelected ? 'location' : undefined}
-                    onClick={() => onSelect(folder.id)} className="min-w-0 flex flex-1 items-center gap-1 text-left py-1 cursor-pointer">
+                    data-sidebar-close onClick={() => onSelect(folder.id)} className="min-w-0 flex flex-1 items-center gap-1 text-left py-1 cursor-pointer">
                     <FolderOutlined aria-hidden="true" className={`shrink-0 text-[13px] ${isSelected ? 'text-primary' : 'text-amber-400'}`} />
                     <span className="flex-1 text-xs truncate">{folder.name}</span>
                     {folder.assetCount > 0 && <span className="text-[10px] text-muted tabular-nums shrink-0">{folder.assetCount}</span>}

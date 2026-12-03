@@ -12,8 +12,8 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
     return (
-        <div className="flex items-center justify-between mb-8 flex-wrap gap-3">
-            <div>
+        <div className="flex items-center justify-between mb-5 sm:mb-8 flex-wrap gap-3">
+            <div className="min-w-0 max-w-full break-words">
                 <Title level={2} className="mb-0! font-bold! text-gray-900!">
                     {title}
                 </Title>
@@ -21,7 +21,7 @@ export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
                     <Text className="text-muted! text-sm">{subtitle}</Text>
                 )}
             </div>
-            {actions && <div className="flex items-center gap-3">{actions}</div>}
+            {actions && <div className="flex max-w-full flex-wrap items-center gap-3">{actions}</div>}
         </div>
     );
 }

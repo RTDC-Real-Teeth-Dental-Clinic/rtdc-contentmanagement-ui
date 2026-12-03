@@ -54,7 +54,7 @@ function RolesPage() {
     const [activeTab, setActiveTab] = useState<'roles' | 'users'>('roles');
 
     return (
-        <div className="p-8 max-w-6xl mx-auto">
+        <div className="p-4 sm:p-8 max-w-6xl mx-auto">
             <PageHeader
                 title="Roles & Access Control"
                 subtitle="Define roles and manage administrator accounts"
@@ -442,7 +442,7 @@ function AdminUsersTabContent() {
     return (
         <QueryBoundary queries={[usersQuery]} resource="admin users">
         <>
-            <div className="flex items-center justify-between mb-4 gap-3">
+            <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
                 {!claimedWebsiteId && (
                     <QueryBoundary queries={[userWebsitesQuery]} resource="websites">
                     <Select

@@ -185,7 +185,7 @@ function ContentTablePageContent() {
 
     return (
         <QueryBoundary queries={[websiteQuery, schemaQuery, contentQuery]} resource="content entries">
-        <div className="p-8">
+        <div className="p-4 sm:p-8">
 
             {/* ── Page header ───────────────────────────────────────── */}
             <PageHeader

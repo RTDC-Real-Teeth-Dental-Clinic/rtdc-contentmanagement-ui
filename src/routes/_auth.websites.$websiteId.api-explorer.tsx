@@ -1,3 +1,4 @@
+import { ResponsiveSidebar } from '../shared/components/ResponsiveSidebar';
 import { usePermissions, type Operation } from '../core/auth/usePermissions';
 import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
@@ -273,7 +274,7 @@ function ApiExplorerPageContent() {
 
     return (
         <QueryBoundary queries={[websiteQuery, schemasQuery]} resource="API explorer">
-        <div className="flex flex-col h-[calc(100vh-64px)] overflow-hidden">
+        <div className="flex min-w-0 flex-col lg:h-[calc(100dvh-64px)] lg:overflow-hidden">
             {/* ── Top: Auth Bar ─────────────────────────────────────────── */}
             <div className="bg-white border-b border-surface-border px-6 py-3 flex items-center gap-4 flex-wrap">
                 <PageHeader
@@ -283,7 +284,7 @@ function ApiExplorerPageContent() {
             </div>
 
             <div className="bg-white border-b border-surface-border px-6 py-3 flex items-center gap-6 flex-wrap">
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex w-full flex-wrap items-center gap-2 min-w-0 sm:w-auto">
                     <LockOutlined className="text-gray-400 shrink-0" />
                     <Text className="text-xs text-muted whitespace-nowrap shrink-0">Bearer JWT</Text>
                     <Input.Password
@@ -291,11 +292,11 @@ function ApiExplorerPageContent() {
                         value={bearerToken}
                         onChange={(e) => setBearerToken(e.target.value)}
                         placeholder="Paste JWT or leave to use current session"
-                        className="text-xs font-mono w-72"
+                        className="text-xs font-mono w-full sm:w-72"
                         visibilityToggle
                     />
                 </div>
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex w-full flex-wrap items-center gap-2 min-w-0 sm:w-auto">
                     <KeyOutlined className="text-gray-400 shrink-0" />
                     <Text className="text-xs text-muted whitespace-nowrap shrink-0">X-API-Key</Text>
                     <Input.Password
@@ -303,7 +304,7 @@ function ApiExplorerPageContent() {
                         value={apiKey}
                         onChange={(e) => setApiKey(e.target.value)}
                         placeholder="Site API key"
-                        className="text-xs font-mono w-60"
+                        className="text-xs font-mono w-full sm:w-60"
                         visibilityToggle
                     />
                 </div>
@@ -313,10 +314,10 @@ function ApiExplorerPageContent() {
             </div>
 
             {/* ── Main workspace ─────────────────────────────────────────── */}
-            <div className="flex flex-1 overflow-hidden">
+            <div className="flex min-w-0 flex-1 flex-col lg:flex-row lg:overflow-hidden">
 
                 {/* ── Sidebar: endpoint list ───────────────────────────── */}
-                <aside className="w-72 shrink-0 bg-white border-r border-surface-border overflow-y-auto">
+                <ResponsiveSidebar label="API endpoints" triggerLabel="Choose endpoint" className="w-72 shrink-0 bg-white border-r border-surface-border overflow-y-auto">
                     {groups.length === 0 ? (
                         <div className="p-6">
                             <Empty description="No schemas yet — create one to see endpoints here." />
@@ -341,7 +342,7 @@ function ApiExplorerPageContent() {
                                             return (
                                                 <button
                                                     key={ep.id}
-                                                    onClick={() => selectEndpoint(ep)}
+                                                    data-sidebar-close onClick={() => selectEndpoint(ep)}
                                                     className={`w-full flex items-center gap-2 px-4 py-2 text-left transition-colors border-0 cursor-pointer ${isActive
                                                         ? 'bg-primary-light'
                                                         : 'bg-transparent hover:bg-gray-50'
@@ -361,7 +362,7 @@ function ApiExplorerPageContent() {
                             }))}
                         />
                     )}
-                </aside>
+                </ResponsiveSidebar>
 
                 {/* ── Right: request + response panel ─────────────────── */}
                 <div className="flex-1 overflow-y-auto bg-app-bg">
@@ -371,7 +372,7 @@ function ApiExplorerPageContent() {
                                 Select an endpoint to start
                             </Title>
                             <Text className="text-muted text-sm max-w-sm">
-                                Pick any endpoint from the left sidebar. Path parameters, query strings, request
+                                Pick an endpoint from the navigation menu. Path parameters, query strings, request
                                 bodies, and auth headers are all handled for you.
                             </Text>
                         </div>

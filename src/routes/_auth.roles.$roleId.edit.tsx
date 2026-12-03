@@ -172,7 +172,7 @@ function RoleEditPageContent() {
 
     return (
         <QueryBoundary queries={[roleQuery]} resource="role">
-        <div className="p-8 max-w-5xl mx-auto">
+        <div className="p-4 sm:p-8 max-w-5xl mx-auto">
             <PageHeader
                 title={
                     <span className="flex items-center gap-2">
@@ -228,7 +228,7 @@ function RoleEditPageContent() {
                             Super Admin has unrestricted access to all modules. Permissions cannot be modified.
                         </div>
                     ) : (
-                        <Table
+                        <Table scroll={{ x: 'max-content' }}
                             dataSource={dataSource}
                             columns={columns}
                             rowKey="moduleKey"

@@ -15,7 +15,6 @@ import {
     Tabs,
     Spin,
     Typography,
-    Space,
     Tag,
     Alert,
     Modal,
@@ -332,10 +331,10 @@ function EntryEditorPageContent() {
 
     return (
         <QueryBoundary queries={[...requiredQueries]} resource="entry translations">
-        <div className="min-h-screen bg-app-bg pb-12">
+        <div className="entry-editor min-w-0 min-h-screen bg-app-bg pb-28 md:pb-12">
 
             {/* ── Sticky Header ───────────────────────────────────── */}
-            <div className="sticky top-0 z-20 backdrop-blur-md bg-white/80 border-b border-surface-border shadow-sm px-8 py-4 mb-8 flex items-center justify-between transition-all duration-300">
+            <div className="md:sticky top-0 z-20 backdrop-blur-md bg-white/80 border-b border-surface-border shadow-sm px-4 sm:px-8 py-4 mb-5 sm:mb-8 flex flex-wrap items-center justify-between gap-3 transition-all duration-300">
                 <div>
                     <button
                         onClick={() =>
@@ -349,7 +348,7 @@ function EntryEditorPageContent() {
                         <ArrowLeftOutlined className="group-hover:-translate-x-1 transition-transform" />
                         <span>Back to {schema.name}</span>
                     </button>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                         <Title level={2} className="mb-0! font-bold! text-gray-900! tracking-tight">
                             {isNew ? 'New Entry' : 'Edit Entry'}
                         </Title>
@@ -369,12 +368,12 @@ function EntryEditorPageContent() {
                     </div>
                 </div>
 
-                <Space className="hidden md:flex" wrap>{renderActionButtons()}</Space>
+                <div className="hidden md:flex flex-wrap gap-2">{renderActionButtons()}</div>
             </div>
 
-            <div className="px-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="px-4 sm:px-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
                 {/* ── Main content (Form) ─────────────────────────────── */}
-                <div className="lg:col-span-8 xl:col-span-9">
+                <div className="min-w-0 lg:col-span-8 xl:col-span-9">
                     {/* Locale Tabs */}
                     {!isNew && (
                         <Tabs
@@ -389,7 +388,7 @@ function EntryEditorPageContent() {
                     {!canEdit && <Alert className="mb-4" type="info" showIcon title="This translation is read-only"
                         description={reason(writeOperation, { published: !!currentLocaleEntry && isPublished })} />}
                     {/* Form Card */}
-                    <div className={`bg-white border border-surface-border shadow-sm p-8 transition-shadow hover:shadow-md duration-300 ${!isNew ? 'rounded-b-2xl rounded-tr-2xl -mt-px relative z-10' : 'rounded-2xl'}`}>
+                    <div className={`bg-white border border-surface-border shadow-sm p-4 sm:p-8 transition-shadow hover:shadow-md duration-300 ${!isNew ? 'rounded-b-2xl rounded-tr-2xl -mt-px relative z-10' : 'rounded-2xl'}`}>
                         {!currentLocaleEntry && !isNew && editorReady && (
                             <Alert
                                 type="info"
@@ -478,8 +477,8 @@ function EntryEditorPageContent() {
                 </div>
 
                 {/* ── Right Sidebar (Metadata & Mobile actions) ────────── */}
-                <div className="lg:col-span-4 xl:col-span-3">
-                    <div className="sticky top-32 space-y-6">
+                <div className="min-w-0 lg:col-span-4 xl:col-span-3">
+                    <div className="space-y-6 lg:sticky lg:top-32">
 
                         {/* Publishing Meta Card */}
                         <div className="bg-white rounded-2xl border border-surface-border shadow-sm p-6">
@@ -532,14 +531,15 @@ function EntryEditorPageContent() {
 
 
 
-                        {/* Actions Card (Fallback for smaller screens) */}
-                        <div className="bg-white rounded-2xl border border-surface-border shadow-sm p-6 md:hidden">
-                            <h3 className="text-base font-semibold text-gray-800 mb-4 pb-3 border-b border-surface-border">Actions</h3>
-                            <div className="flex flex-col gap-3">{renderActionButtons(true)}</div>
-                        </div>
+
                     </div>
                 </div>
             </div>
+
+            <section aria-label="Publishing actions" className="mobile-publish-actions fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 px-3 pt-3 shadow-lg md:hidden">
+                <p className="mb-1 text-xs font-medium text-gray-700">Language: {language}</p>
+                <div className="flex flex-wrap gap-2 [&>button]:flex-1 [&>span]:flex-1 [&_.ant-btn]:w-full">{renderActionButtons()}</div>
+            </section>
 
             {/* ── Unsaved Changes Navigation Blocker Modal ──────── */}
             <Modal

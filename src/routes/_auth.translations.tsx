@@ -52,7 +52,7 @@ function TranslationsPageContent() {
     const [createLocaleOpen, setCreateLocaleOpen] = useState(false);
 
     return (
-        <div className="p-8 max-w-6xl mx-auto">
+        <div className="p-4 sm:p-8 max-w-6xl mx-auto">
             <PageHeader
                 title="Translations"
                 subtitle="Manage application languages and translation strings"
@@ -418,11 +418,11 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
         <QueryBoundary queries={[translationLocalesQuery, translationsQuery]} resource="translations">
         <>
             {/* Filters */}
-            <div className="flex items-center gap-3 mb-4">
+            <div className="flex flex-wrap items-center gap-3 mb-4">
                 <Select
                     allowClear
                     placeholder="All languages"
-                    className="w-45"
+                    className="w-full sm:w-45"
                     options={localeSelectOptions}
                     value={localeFilter}
                     onChange={(v) => setLocaleFilter(v)}
@@ -430,7 +430,7 @@ function TranslationsTab({ createOpen, onCreateClose }: TranslationsTabProps) {
                 <Search
                     placeholder="Search by key or value…"
                     allowClear
-                    className="max-w-[320px]"
+                    className="w-full sm:max-w-[320px]"
                     onChange={(e) => setSearch(e.target.value)}
                 />
                 <Text type="secondary" className="text-sm ml-auto">

@@ -83,3 +83,18 @@ that requests target the selected translation and that the original translation 
 Existing entries open in their own language; new entries start in the website's default language.
 Publishing confirmations show the language name and code. A missing translation has no inherited metadata
 or editable relations until it has been saved. These jsdom tests check behavior, not browser layout.
+
+## Responsive browser tests
+
+Run `npm run test:browser` to exercise the app in Chrome at 320, 390, 768, 1024, and 1280 pixel widths. These tests cover navigation drawers, editor and publishing controls, schema fields, wide tables, media selection, and short-screen dialogs. API responses use synthetic fixtures; the tests never connect to the application database or upload real files.
+
+The local default uses an installed Google Chrome. For a bundled Chromium browser (for example, in CI):
+
+```sh
+npx playwright install --with-deps chromium
+PLAYWRIGHT_CHANNEL=chromium npm run test:browser
+```
+
+`npm run test:browser:types` checks browser test types. `npm test` runs the component tests. Failed browser tests save screenshots and traces in the ignored `test-results/` directory.
+
+Debug overlays are off by default so they do not cover mobile controls. To enable them locally, set `VITE_ENABLE_DEVTOOLS=true` in `.env.local`; they stay disabled in production.

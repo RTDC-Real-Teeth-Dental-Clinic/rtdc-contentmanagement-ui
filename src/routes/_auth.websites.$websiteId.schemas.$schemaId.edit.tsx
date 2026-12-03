@@ -95,7 +95,7 @@ function EditSchemaPageContent() {
         <div className="min-h-screen bg-app-bg pb-12">
 
             {/* ── Sticky Header ───────────────────────────────────── */}
-            <div className="sticky top-0 z-20 backdrop-blur-md bg-white/80 border-b border-surface-border shadow-sm px-8 py-4 mb-8 flex items-center justify-between transition-all duration-300">
+            <div className="sticky top-0 z-20 backdrop-blur-md bg-white/80 border-b border-surface-border shadow-sm px-4 sm:px-8 py-4 mb-5 sm:mb-8 flex flex-wrap items-center justify-between gap-3 transition-all duration-300">
                 <div>
                     <button
                         onClick={() =>
@@ -109,7 +109,7 @@ function EditSchemaPageContent() {
                         <ArrowLeftOutlined className="group-hover:-translate-x-1 transition-transform" />
                         <span>Back to Content Types</span>
                     </button>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                         <Title level={2} className="mb-0! font-bold! text-gray-900! tracking-tight">
                             Edit: {schema.name}
                         </Title>
@@ -131,10 +131,10 @@ function EditSchemaPageContent() {
                 </PermissionButton>
             </div>
 
-            <div className="px-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="px-4 sm:px-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
                 {/* ── Main content (Form) ─────────────────────────────── */}
-                <div className="lg:col-span-8 xl:col-span-9">
-                    <div className="bg-white rounded-2xl border border-surface-border shadow-sm p-8 transition-shadow hover:shadow-md duration-300">
+                <div className="min-w-0 lg:col-span-8 xl:col-span-9">
+                    <div className="bg-white rounded-2xl border border-surface-border shadow-sm p-4 sm:p-8 transition-shadow hover:shadow-md duration-300">
 
                         {/* Identity Section */}
                         <div className="mb-6 pb-4 border-b border-surface-border">
@@ -148,7 +148,7 @@ function EditSchemaPageContent() {
                             form={form}
                             layout="vertical"
                             size="large"
-                            className="space-y-2"
+                            className="@container space-y-2"
                         >
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                                 <Form.Item
@@ -184,7 +184,7 @@ function EditSchemaPageContent() {
                                         <div className="space-y-2">
                                             {/* Column Labels */}
                                             {fields.length > 0 && (
-                                                <div className="grid grid-cols-[1fr_160px_80px_40px] gap-2 px-3 pb-1">
+                                                <div className="hidden @[512px]:grid @[512px]:grid-cols-[minmax(0,1fr)_160px_80px_44px] gap-2 px-3 pb-1">
                                                     <Text className="text-xs uppercase font-bold tracking-wider text-muted">Field Name</Text>
                                                     <Text className="text-xs uppercase font-bold tracking-wider text-muted">Type</Text>
                                                     <Text className="text-xs uppercase font-bold tracking-wider text-muted text-center">Required</Text>
@@ -221,8 +221,8 @@ function EditSchemaPageContent() {
                 </div>
 
                 {/* ── Right Sidebar ────────────────────────────────── */}
-                <div className="lg:col-span-4 xl:col-span-3">
-                    <div className="sticky top-32 space-y-6">
+                <div className="min-w-0 lg:col-span-4 xl:col-span-3">
+                    <div className="space-y-6 lg:sticky lg:top-32">
 
                         {/* Schema Metadata Card */}
                         <div className="bg-white rounded-2xl border border-surface-border shadow-sm p-6">

@@ -1,3 +1,4 @@
+import { ResponsiveSidebar } from '../shared/components/ResponsiveSidebar';
 import { PermissionScope } from '../shared/components/PermissionScope';
 import { QueryBoundary } from '../shared/components/QueryBoundary';
 // Website layout: sidebar with schemas as nav items
@@ -41,7 +42,7 @@ function NavItem({
     onClick: () => void;
 }) {
     return (
-        <button type="button" aria-current={active ? 'page' : undefined}
+        <button type="button" data-sidebar-close aria-current={active ? 'page' : undefined}
             onClick={onClick}
             className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer border-0 text-left ${active
                 ? 'bg-[#213E9A]/10 text-[#213E9A]'
@@ -112,13 +113,13 @@ function WebsiteLayoutContent() {
 
     return (
         <QueryBoundary queries={[websiteQuery]} resource="website">
-        <div className="flex min-h-[calc(100vh-64px)]">
+        <div className="flex min-w-0 flex-col lg:flex-row min-h-[calc(100dvh-64px)]">
             {/* ── Sidebar ───────────────────────────────────────────────── */}
-            <aside aria-label="Website navigation" className="w-60 shrink-0 bg-white border-r border-surface-border flex flex-col overflow-hidden">
+            <ResponsiveSidebar label="Website navigation" triggerLabel="Website menu" className="w-60 shrink-0 bg-white border-r border-surface-border flex flex-col overflow-hidden">
                 {/* Site identity */}
                 <div className="p-4 border-b border-surface-border">
                     <button
-                        onClick={() => navigate({ to: '/websites' })}
+                        data-sidebar-close onClick={() => navigate({ to: '/websites' })}
                         className="flex items-center gap-1.5 text-muted text-xs hover:text-gray-800 transition-colors mb-3 bg-transparent border-0 cursor-pointer px-0 font-medium"
                     >
                         <ArrowLeftOutlined />
@@ -146,7 +147,7 @@ function WebsiteLayoutContent() {
                             Content Types
                         </span>
                         <Tooltip title="Manage Schemas">
-                            <button type="button" aria-label="Manage schemas"
+                            <button type="button" data-sidebar-close aria-label="Manage schemas"
                                 onClick={() =>
                                     navigate({
                                         to: '/websites/$websiteId/schemas',
@@ -224,10 +225,10 @@ function WebsiteLayoutContent() {
                         />
                     </div>
                 </div>
-            </aside>
+            </ResponsiveSidebar>
 
             {/* ── Main content ─────────────────────────────────────────── */}
-            <main className="flex-1 bg-app-bg overflow-auto min-w-0">
+            <main className="flex-1 bg-app-bg min-w-0 lg:overflow-auto">
                 <Outlet />
             </main>
         </div>

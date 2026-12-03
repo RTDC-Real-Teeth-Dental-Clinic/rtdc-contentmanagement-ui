@@ -17,7 +17,7 @@ function AuthLayout() {
         <Layout className="min-h-screen">
             <AppNavbar />
             <Layout>
-                <Content className="bg-app-bg">
+                <Content className="min-w-0 bg-app-bg">
                     <Outlet />
                 </Content>
             </Layout>

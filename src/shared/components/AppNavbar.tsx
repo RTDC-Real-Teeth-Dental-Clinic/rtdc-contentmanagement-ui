@@ -65,7 +65,7 @@ export function AppNavbar() {
     ];
 
     return (
-        <header className="bg-primary-dark! flex items-center justify-between px-4 sm:px-8 h-16 border-b border-white/10">
+        <header className="bg-primary-dark! flex items-center justify-between px-4 sm:px-4 sm:px-8 h-16 border-b border-white/10">
             <Link to="/websites" aria-label="RTDC websites" className="flex items-center rounded-sm no-underline">
                 <BrandLogo className="h-12 w-auto" />
             </Link>

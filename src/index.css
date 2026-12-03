@@ -125,3 +125,73 @@ header :focus-visible {
     outline-color: Highlight !important;
   }
 }
+
+/* Mobile content stays readable without pushing the document wider. */
+.ProseMirror {
+  overflow-wrap: anywhere;
+}
+.mobile-publish-actions {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+.mobile-publish-actions .ant-btn {
+  min-height: 44px;
+}
+.entry-editor :is(input, textarea, select, [contenteditable]) {
+  scroll-margin-block: 10rem 8rem;
+}
+@media (max-width: 639px) {
+  .ant-modal {
+    top: 12px;
+    padding-bottom: 12px;
+    max-width: calc(100vw - 24px) !important;
+  }
+  .ant-modal-container {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 24px);
+    padding: 16px !important;
+  }
+  .ant-modal-header, .ant-modal-footer {
+    flex-shrink: 0;
+  }
+  .ant-modal-header {
+    padding-inline-end: 24px;
+  }
+  .ant-modal-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+  .ant-modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ant-modal-footer .ant-btn {
+    flex: 1 1 calc(50% - 4px);
+    min-height: 44px;
+    height: auto;
+    white-space: normal;
+    margin-inline-start: 0 !important;
+  }
+  input, select, textarea, .ant-select-selection-search-input {
+    font-size: 16px !important;
+  }
+}
+@media (hover: none) {
+  .group-hover\:opacity-100 {
+    opacity: 1;
+  }
+  .ant-btn, [role="toolbar"] button, header button,
+  .ant-drawer-body button, .ant-modal-close, .ant-drawer-close {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.ant-tag, .ant-modal-title {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

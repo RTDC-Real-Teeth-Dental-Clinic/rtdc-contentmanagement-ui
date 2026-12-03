@@ -140,7 +140,7 @@ function SchemasPageContent() {
 
     return (
         <QueryBoundary queries={[schemasQuery]} resource="content types">
-        <div className="p-8">
+        <div className="p-4 sm:p-8">
             <PageHeader
                 title="Content Types"
                 subtitle={`${schemas?.length ?? 0} ${(schemas?.length ?? 0) === 1 ? 'schema' : 'schemas'} defined`}

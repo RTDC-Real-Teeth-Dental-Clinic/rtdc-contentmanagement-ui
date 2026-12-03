@@ -19,8 +19,10 @@ export const Route = createRootRoute({
             <App>
                 <AuthProvider>
                     <Outlet />
-                    <TanStackRouterDevtools position="bottom-right" />
-                    <ReactQueryDevtools initialIsOpen={false} />
+                    {import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEVTOOLS === 'true' && <>
+                        <TanStackRouterDevtools position="bottom-right" />
+                        <ReactQueryDevtools initialIsOpen={false} />
+                    </>}
                 </AuthProvider>
             </App>
         </ConfigProvider>

@@ -55,15 +55,15 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
     }));
 
     return (
-        <div className="bg-app-bg rounded-xl border border-surface-border hover:border-primary/40 transition-colors duration-200 p-3">
+        <div className="@container bg-app-bg rounded-xl border border-surface-border hover:border-primary/40 transition-colors duration-200 p-3">
 
             {/* ── Base row ────────────────────────────────────────────── */}
-            <div className="grid grid-cols-[1fr_160px_80px_40px] items-start gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_44px] @[480px]:grid-cols-[minmax(0,1fr)_160px_80px_44px] items-start gap-2">
                 <Form.Item
                     {...restField}
                     name={[name, 'name']}
                     rules={[{ required: true, message: 'Required' }]}
-                    className="mb-0"
+                    className="mb-0 min-w-0"
                 >
                     <Input aria-label={`Field ${name + 1} name`} placeholder="field_name" size="middle" />
                 </Form.Item>
@@ -71,7 +71,7 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
                 <Form.Item
                     {...restField}
                     name={[name, 'type']}
-                    className="mb-0"
+                    className="mb-0 min-w-0 row-start-2 @[480px]:row-start-1 @[480px]:col-start-2"
                 >
                     <Select aria-label={`Field ${name + 1} type`}
                         options={FIELD_TYPES}
@@ -97,7 +97,7 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
                     {...restField}
                     name={[name, 'required']}
                     valuePropName="checked"
-                    className="mb-0 flex justify-center"
+                    className="mb-0 flex justify-center row-start-2 col-start-2 @[480px]:row-start-1 @[480px]:col-start-3"
                 >
                     <Switch aria-label={`Field ${name + 1} required`} size="small" checkedChildren="Req" unCheckedChildren="Opt" />
                 </Form.Item>
@@ -107,7 +107,7 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
                     danger
                     aria-label={`Remove field ${name + 1}`} icon={<MinusCircleOutlined />}
                     onClick={onRemove}
-                    className="mt-1"
+                    className="mt-1 justify-self-end row-start-1 col-start-2 @[480px]:col-start-4"
                     size="small"
                 />
             </div>
@@ -119,7 +119,7 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
                         Media configuration — single asset or multiple assets from the media library
                     </p>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 @[480px]:grid-cols-2 gap-3">
                         {/* ── Asset type ───────────────────────────────────── */}
                         <Form.Item
                             {...restField}
@@ -158,8 +158,9 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
                         Relation configuration — define which Content-Type this field links to
                     </p>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 @[640px]:grid-cols-3 gap-3">
                         {/* ── Target Content-Type (schema dropdown) ──── */}
+                        <div className="min-w-0">
                         <QueryBoundary queries={[schemasQuery]} resource="content types">
                         <Form.Item
                             {...restField}
@@ -190,6 +191,7 @@ export function SchemaFieldRow({ name, restField, onRemove, websiteId }: SchemaF
                             />
                         </Form.Item>
                         </QueryBoundary>
+                        </div>
 
                         {/* ── Cardinality ──────────────────────────────── */}
                         <Form.Item

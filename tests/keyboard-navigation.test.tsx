@@ -38,6 +38,10 @@ async function activate(element: HTMLElement, key = '{Enter}') {
 beforeAll(() => vi.stubEnv('NODE_ENV', 'development'));
 afterAll(() => vi.unstubAllEnvs());
 beforeEach(() => {
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+    matches: query === '(min-width: 1024px)', media: query, onchange: null,
+    addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+  }));
   navigate.mockClear();
   vi.spyOn(mediaApi, 'getFolders').mockImplementation(async (_site, folderId) => folderId ? [] : [photos]);
   vi.spyOn(mediaApi, 'getAll').mockImplementation(async (_site, folderId) => folderId ? [photo] : []);
