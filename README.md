@@ -100,6 +100,28 @@ Existing entries open in their own language; new entries start in the website's 
 Publishing confirmations show the language name and code. A missing translation has no inherited metadata
 or editable relations until it has been saved. These jsdom tests check behavior, not browser layout.
 
+## Media library structure
+
+The media route supplies the website ID and permission scope. `src/features/media/library/MediaLibrary.tsx`
+composes the feature from these modules:
+
+- `useMediaLibraryData`: folder/asset requests, selected-folder details, sorted children, and breadcrumbs.
+- `useMediaFolderNavigation`: selection and tree expansion.
+- `useMediaPermissions`: website-scoped media permissions passed to cards, navigation, and dialogs.
+- `useMediaOperations`: permission-checked mutations, delete confirmations, clipboard feedback, and cache refreshes.
+- `useMediaDialogs`: create, rename, and move dialog state, including unsaved names and destinations.
+- `useMediaDragDrop`: drag state and self/descendant/current-parent drop checks.
+- Sidebar, folder tree, content grid, cards, folder dialogs, and move picker have dedicated components.
+
+`src/features/media/queries.ts` preserves shared media query keys and folder/website-summary invalidation.
+Root folder IDs remain `null`; an `undefined` move destination means no selection and disables confirmation.
+Dialogs close/reset after successful writes and retain input after failures. Mutation permissions are
+checked again at execution time, including Enter submissions and drag-and-drop actions.
+
+`tests/media-library.test.tsx` covers folder creation, rename retry, root moves, deletion, upload destinations,
+drop constraints, and permissions revoked while a dialog is open. The existing request-state, permission,
+keyboard, and responsive suites continue to exercise the route.
+
 ## Responsive browser tests
 
 Run `npm run test:browser` to exercise the app in Chrome at 320, 390, 768, 1024, and 1280 pixel widths. These tests cover navigation drawers, editor and publishing controls, schema fields, wide tables, media selection, and short-screen dialogs. API responses use synthetic fixtures; the tests never connect to the application database or upload real files.
