@@ -1,3 +1,4 @@
+import { entryKeys } from '../features/entries/queries';
 import { PermissionButton } from '../shared/components/PermissionButton';
 import { usePermissionMutation } from '../core/auth/usePermissionMutation';
 import { PermissionScope } from '../shared/components/PermissionScope';
@@ -50,7 +51,7 @@ function ContentTablePageContent() {
     const [page, setPage] = useState(1);
 
     const websiteQuery = useQuery({
-        queryKey: ['websites', websiteId],
+        queryKey: entryKeys.website(websiteId),
         queryFn: () => websitesApi.getById(websiteId),
     });
     const { data: website } = websiteQuery;
@@ -59,13 +60,13 @@ function ContentTablePageContent() {
     const localeOptions = toLocaleOptions(website?.supportedLocales ?? ['en'], localeData);
 
     const schemaQuery = useQuery({
-        queryKey: ['schemas', websiteId, schemaId],
+        queryKey: entryKeys.schema(websiteId, schemaId),
         queryFn: () => schemasApi.getById(websiteId, schemaId),
     });
     const { data: schema } = schemaQuery;
 
     const contentQuery = useQuery({
-        queryKey: ['content', websiteId, schemaId, locale, page],
+        queryKey: entryKeys.list(websiteId, schemaId, locale, page),
         queryFn: () =>
             schemasApi.getEntries(websiteId, schemaId, {
                 locale,
@@ -78,7 +79,7 @@ function ContentTablePageContent() {
     const deleteMutation = usePermissionMutation('delete', {
         mutationFn: (id: string) => schemasApi.deleteEntry(websiteId, schemaId, id),
         onSuccess: () => {
-            qc.invalidateQueries({ queryKey: ['content', websiteId, schemaId] });
+            qc.invalidateQueries({ queryKey: entryKeys.lists(websiteId, schemaId) });
             toast.success('The entry has been permanently deleted.');
         },
         onError: () => toast.error('Something went wrong while deleting the entry. Please try again.'),

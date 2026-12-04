@@ -28,6 +28,14 @@ export function SchemaForm({ definition, disabled, websiteId }: SchemaFormProps)
                         ...(field.type === 'slug'
                             ? [{ pattern: /^[a-z0-9]+(?:-[a-z0-9]+)*$/, message: 'Slug must be lowercase alphanumeric with hyphens (e.g. my-entry).' }]
                             : []),
+                        ...(field.type === 'object' ? [{ validator: async (_rule: unknown, value: unknown) => {
+                            if (value === undefined || value === null || value === '') return;
+                            try {
+                                const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value;
+                                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return;
+                            } catch { /* Report the same actionable error for invalid JSON and wrong shapes. */ }
+                            throw new Error('Enter a valid JSON object, for example { "key": "value" }.');
+                        } }] : []),
                     ]}
                     valuePropName={field.type === 'boolean' ? 'checked' : 'value'}
                     getValueFromEvent={

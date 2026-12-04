@@ -74,6 +74,22 @@ export default defineConfig([
 
 ## Translation editor regression tests
 
+The entry route handles URL parameters and the permission scope. Editor code lives in
+`src/features/entries/editor/`:
+
+- `EntryEditor` composes the form and responsive layout.
+- `useEntryEditorData` loads prerequisites, entries, and localizations.
+- `useEntryTranslation` selects the language, initializes form values, and guards language switches.
+- `useEntryPublishing` handles saves, publishing confirmations, validation errors, and keyboard saves.
+- `useEntryEditorSession` coordinates unsaved changes, navigation blocking, and confirmation locks.
+- Publishing controls, translation tabs, metadata, relations, and the navigation dialog have dedicated components.
+- `formValues` converts date and object fields between the form and API formats.
+
+`src/features/entries/queries.ts` owns the shared editor/table query keys and successful-save cache updates.
+Keep mutation targets captured at click time, and update caches through `cacheSavedEntry` so the original
+entry and selected translation cannot be mixed. `tests/entry-cache.test.tsx` checks translation isolation,
+new-entry cache seeding, and list invalidation across pages and languages.
+
 Run `npm test` for component interaction tests and `npm run test:types` to type-check the tests.
 The suite renders the editor, real Ant Design forms/dialogs, and relation controls with mocked API calls.
 It covers language selection, publish/update/unpublish confirmations, keyboard saves, missing translations,

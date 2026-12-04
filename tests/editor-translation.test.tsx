@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   navigate: vi.fn(),
   entries: [] as ContentEntryResponseDto[],
   updateGate: null as null | Promise<void>,
+  objectField: false,
 }));
 vi.mock('@tanstack/react-router', async (original) => ({
   ...await original<typeof import('@tanstack/react-router')>(),
@@ -34,6 +35,7 @@ vi.mock('../src/features/schemas/api', () => ({ schemasApi: {
   getById: vi.fn(async () => ({ id: 'articles', slug: 'articles', name: 'Articles', definition: [
     { name: 'title', type: 'string', required: true },
     { name: 'summary', type: 'string', required: false },
+    ...(state.objectField ? [{ name: 'settings', type: 'object', required: false }] : []),
     { name: 'authors', type: 'relation', targetSchemaSlug: 'authors', relationType: 'one-to-many' },
   ] })),
 } }));
@@ -108,6 +110,50 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.params = { websiteId: 'site', schemaId: 'articles', entryId: 'english' };
   state.defaultLocale = 'en'; state.entries = [english(), french()]; state.updateGate = null;
+  state.objectField = false;
+});
+
+describe('schema validation', () => {
+  it('loads object fields as editable JSON and saves JSON objects', async () => {
+    state.objectField = true;
+    state.entries[1].data.settings = { enabled: true };
+    render(<EditorHarness />); await screen.findByDisplayValue('English title'); await switchTo('French');
+    const input = screen.getByRole('textbox', { name: /settings/i }) as HTMLTextAreaElement;
+    expect(JSON.parse(input.value)).toEqual({ enabled: true });
+    fireEvent.change(input, { target: { value: '{"enabled":false,"nested":{"count":2}}' } });
+    fireEvent.click(action('Save Draft'));
+    await waitFor(() => expect(contentApi.update).toHaveBeenCalledWith('site', 'articles', 'french',
+      expect.objectContaining({ data: expect.objectContaining({ settings: { enabled: false, nested: { count: 2 } } }) })));
+  });
+
+  it.each(['{invalid', '[]', 'null', '123'])('blocks invalid object input (%s) before sending it', async (value) => {
+    state.objectField = true;
+    render(<EditorHarness />); await screen.findByDisplayValue('English title'); await switchTo('French');
+    fireEvent.change(screen.getByRole('textbox', { name: /settings/i }), { target: { value } });
+    fireEvent.click(action('Save Draft'));
+    expect(await screen.findByText(/Enter a valid JSON object/)).toBeTruthy();
+    expect(contentApi.update).not.toHaveBeenCalled();
+    expect((screen.getByRole('textbox', { name: /settings/i }) as HTMLTextAreaElement).value).toBe(value);
+  });
+
+  it.each(['create', 'update', 'localize'])('shows server field errors and preserves unsaved %s values', async (operation) => {
+    const method = operation === 'localize' ? contentApi.createLocalization : operation === 'create' ? contentApi.create : contentApi.update;
+    vi.mocked(method).mockRejectedValueOnce({ isAxiosError: true, response: { status: 422, data: {
+      error: 'Content validation failed.', errors: { 'data.title': ['The title no longer matches this schema.'] },
+    } } });
+    if (operation === 'create') state.params.entryId = 'new';
+    render(<EditorHarness />);
+    if (operation === 'create') await screen.findByText('English (EN)');
+    else {
+      await screen.findByDisplayValue('English title');
+      await switchTo(operation === 'localize' ? 'German' : 'French');
+    }
+    fireEvent.change(screen.getByRole('textbox', { name: /title/i }), { target: { value: 'Keep my unsaved text' } });
+    fireEvent.click(action('Save Draft'));
+    expect(await screen.findByText('The title no longer matches this schema.')).toBeTruthy();
+    expect(screen.getByDisplayValue('Keep my unsaved text')).toBeTruthy();
+    expect(state.entries).toEqual([english(), french()]);
+  });
 });
 
 describe('selected translation', () => {
