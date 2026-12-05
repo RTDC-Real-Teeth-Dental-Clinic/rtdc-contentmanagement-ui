@@ -4,7 +4,7 @@ import { cacheSavedEntry, entryKeys } from '../src/features/entries/queries';
 import type { ContentEntryResponseDto } from '../src/features/entries/types';
 
 const english: ContentEntryResponseDto = {
-    id: 'english', websiteId: 'site', schemaId: 'articles', locale: 'en', status: 'published',
+    id: 'english', localizationGroupId: null, websiteId: 'site', schemaId: 'articles', locale: 'en', status: 'published',
     slug: 'english-slug', data: { title: 'English title' },
     createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
 };

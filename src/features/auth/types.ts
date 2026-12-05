@@ -1,20 +1,10 @@
+import type { components } from '../../core/api/generated/api';
+
 // ── Auth ─────────────────────────────────────────────────────────────────────
-export interface LoginDto {
-  username: string;
-  password: string;
-}
+export type LoginDto = components['schemas']['LoginDto'];
 
-export interface TokenResponseDto {
-  accessToken: string;
-  expiresAt: string;
-}
+export type TokenResponseDto = components['schemas']['TokenResponseDto'];
 
-export interface UpdateProfileDto {
-  username: string;
-  email: string;
-}
+export type UpdateProfileDto = components['schemas']['UpdateProfileDto'];
 
-export interface ChangePasswordDto {
-  currentPassword: string;
-  newPassword: string;
-}
+export type ChangePasswordDto = components['schemas']['ChangePasswordDto'];

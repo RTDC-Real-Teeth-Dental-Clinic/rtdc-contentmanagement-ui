@@ -12,7 +12,9 @@
     "test:watch": "vitest",
     "test:types": "tsc --project tsconfig.test.json --noEmit",
     "test:browser": "playwright test",
-    "test:browser:types": "tsc --project tsconfig.browser.json --noEmit"
+    "test:browser:types": "tsc --project tsconfig.browser.json --noEmit",
+    "api:generate": "node scripts/api-contract.mjs",
+    "api:check": "node scripts/api-contract.mjs --check"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.2",
@@ -49,6 +51,7 @@
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.4.0",
     "jsdom": "^29.1.1",
+    "openapi-typescript": "7.13.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.57.0",
     "vite": "^8.0.1",

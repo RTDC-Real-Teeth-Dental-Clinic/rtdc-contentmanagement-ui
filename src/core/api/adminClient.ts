@@ -1,3 +1,4 @@
+import type { TokenResponseDto } from '../../features/auth/types';
 import axios from "axios";
 
 // Use relative URL — Vite dev proxy forwards /api to localhost:5091
@@ -62,7 +63,7 @@ adminClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const { data } = await axios.post<{ accessToken: string }>(
+        const { data } = await axios.post<TokenResponseDto>(
           "/api/auth/refresh",
           null,
           { withCredentials: true, timeout: 30_000 },

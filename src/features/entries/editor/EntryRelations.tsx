@@ -43,7 +43,7 @@ export function EntryRelations({ schema, siteSlug, entry: currentLocaleEntry, lo
                             relationName={f.name}
                             relationType={f.relationType ?? 'one-to-many'}
                             targetSchemaSlug={f.targetSchemaSlug!}
-                            labelField={f.labelField}
+                            labelField={f.labelField ?? undefined}
                         />
                     </div>
                 ))}

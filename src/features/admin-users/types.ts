@@ -1,30 +1,8 @@
+import type { components } from '../../core/api/generated/api';
+
 // ── Admin User DTOs ────────────────────────────────────────────────────────────
-export interface AdminUserResponseDto {
-  id: string;
-  username: string;
-  email: string;
-  isActive: boolean;
-  roleId: string;
-  roleName: string;
-  websiteId: string | null;
-  websiteName: string | null;
-  createdAt: string;
-  avatarUrl: string | null;
-}
+export type AdminUserResponseDto = components['schemas']['AdminUserResponseDto'];
 
-export interface CreateAdminUserDto {
-  username: string;
-  email: string;
-  password: string;
-  roleId: string;
-  websiteId: string | null;
-}
+export type CreateAdminUserDto = components['schemas']['CreateAdminUserDto'];
 
-export interface UpdateAdminUserDto {
-  username: string;
-  email: string;
-  password?: string;
-  roleId: string;
-  websiteId: string | null;
-  isActive: boolean;
-}
+export type UpdateAdminUserDto = components['schemas']['UpdateAdminUserDto'];

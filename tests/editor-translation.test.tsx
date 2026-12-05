@@ -78,7 +78,7 @@ vi.mock('../src/features/relations/api', () => ({ relationsApi: {
 } }));
 
 const english = (): ContentEntryResponseDto => ({
-  id: 'english', websiteId: 'site', schemaId: 'articles', locale: 'en', status: 'published',
+  id: 'english', localizationGroupId: null, websiteId: 'site', schemaId: 'articles', locale: 'en', status: 'published',
   slug: 'english-slug', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T10:00:00Z',
   data: { title: 'English title', summary: 'English-only summary' },
 });
@@ -134,6 +134,19 @@ describe('schema validation', () => {
     expect(await screen.findByText(/Enter a valid JSON object/)).toBeTruthy();
     expect(contentApi.update).not.toHaveBeenCalled();
     expect((screen.getByRole('textbox', { name: /settings/i }) as HTMLTextAreaElement).value).toBe(value);
+  });
+
+  it.each([400, 422])('shows standardized validation errors without losing unsaved text (%s)', async (status) => {
+    vi.mocked(contentApi.update).mockRejectedValueOnce({ isAxiosError: true, response: { status, data: {
+      code: 'validation_failed', error: 'Content validation failed.', traceId: 'server-trace',
+      errors: { 'data.title': ['Use a valid title.'] },
+    } } });
+    render(<EditorHarness />); await screen.findByDisplayValue('English title'); await switchTo('French');
+    fireEvent.change(screen.getByRole('textbox', { name: /title/i }), { target: { value: 'My unsaved title' } });
+    fireEvent.click(action('Save Draft'));
+    expect(await screen.findByText('Use a valid title.')).toBeTruthy();
+    expect(screen.getByDisplayValue('My unsaved title')).toBeTruthy();
+    expect(state.entries).toEqual([english(), french()]);
   });
 
   it.each(['create', 'update', 'localize'])('shows server field errors and preserves unsaved %s values', async (operation) => {

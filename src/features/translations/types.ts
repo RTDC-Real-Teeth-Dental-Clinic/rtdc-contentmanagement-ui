@@ -1,19 +1,8 @@
+import type { components } from '../../core/api/generated/api';
+
 // ── Translations ──────────────────────────────────────────────────────────────
-export interface TranslationResponseDto {
-  id: string;
-  locale: string;
-  key: string;
-  value: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export type TranslationResponseDto = components['schemas']['TranslationResponseDto'];
 
-export interface CreateTranslationDto {
-  locale: string;
-  key: string;
-  value: string;
-}
+export type CreateTranslationDto = components['schemas']['CreateTranslationDto'];
 
-export interface UpdateTranslationDto {
-  value: string;
-}
+export type UpdateTranslationDto = components['schemas']['UpdateTranslationDto'];

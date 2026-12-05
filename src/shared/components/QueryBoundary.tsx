@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button, Spin } from 'antd';
+import { readApiError } from '../../core/api/apiError';
 import { isQueryBlocked, responseStatus, type QueryState } from '../../core/api/queryState';
 
 interface Props {
@@ -19,6 +20,7 @@ export function QueryBoundary({ queries, resource, children }: Props) {
   const status = failed ? responseStatus(failed.error) : missing ? 404 : undefined;
   const paused = queries.some((query) => query.fetchStatus === "paused");
   const fetching = queries.some((query) => query.isFetching);
+  const traceId = readApiError(failed?.error)?.traceId;
   const retry = () => {
     // Retry failed prerequisites only; dependent queries resume through their enabled condition.
     void Promise.allSettled(queries.filter((query) => query.isError || query.data === null || query.fetchStatus === "paused").map((query) => query.refetch()));
@@ -38,6 +40,7 @@ export function QueryBoundary({ queries, resource, children }: Props) {
     className="rounded-xl border border-amber-200 bg-amber-50 p-5 my-4">
     <h3 className="text-base font-semibold m-0 mb-2">{title}</h3>
     <p className="text-sm text-gray-700 mb-3">{description}</p>
+    {traceId && <p className="text-xs text-gray-500 break-all">Reference: {traceId}</p>}
     {!blocked && <p className="text-sm text-gray-700">Showing previously loaded data. It may be out of date.</p>}
     <div className="flex gap-3 items-center">
       {status === 401 && <a href="/login" onClick={(event) => event.stopPropagation()}>Sign in</a>}

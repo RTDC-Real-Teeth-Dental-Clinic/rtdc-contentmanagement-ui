@@ -1,5 +1,6 @@
 import { adminClient } from "../../core/api/adminClient";
 import type {
+  ApiKeyResponseDto,
   WebsiteResponseDto,
   WebsiteSummaryDto,
   CreateWebsiteDto,
@@ -30,11 +31,11 @@ export const websitesApi = {
   delete: (id: string) => adminClient.delete(`/api/admin/websites/${id}`),
 
   getApiKey: (id: string) =>
-    adminClient.get<{ apiKey: string }>(`/api/admin/websites/${id}/api-key`).then((r) => r.data),
+    adminClient.get<ApiKeyResponseDto>(`/api/admin/websites/${id}/api-key`).then((r) => r.data),
 
   regenerateKey: (id: string) =>
     adminClient
-      .post<{ apiKey: string }>(`/api/admin/websites/${id}/regenerate-key`)
+      .post<ApiKeyResponseDto>(`/api/admin/websites/${id}/regenerate-key`)
       .then((r) => r.data),
 
   getSummary: (id: string) =>

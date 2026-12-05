@@ -1,33 +1,12 @@
+import type { components } from '../../core/api/generated/api';
+
 // ── Website ───────────────────────────────────────────────────────────────────
-export interface WebsiteResponseDto {
-  id: string;
-  name: string;
-  slug: string;
-  defaultLocale: string;
-  supportedLocales: string[];
-  createdAt: string;
-}
+export type WebsiteResponseDto = components['schemas']['WebsiteResponseDto'];
 
-export interface WebsiteSummaryDto {
-  publishedEntries: number;
-  draftEntries: number;
-  lastAuditAction: string | null;
-  lastAuditActor: string | null;
-  lastAuditAt: string | null;
-  mediaCount: number;
-  mediaSizeBytes: number;
-}
+export type WebsiteSummaryDto = components['schemas']['WebsiteSummaryDto'];
 
-export interface CreateWebsiteDto {
-  name: string;
-  slug: string;
-  defaultLocale?: string;
-  supportedLocales?: string[];
-}
+export type CreateWebsiteDto = components['schemas']['CreateWebsiteDto'];
 
-export interface UpdateWebsiteDto {
-  name: string;
-  slug: string;
-  defaultLocale?: string;
-  supportedLocales?: string[];
-}
+export type UpdateWebsiteDto = components['schemas']['UpdateWebsiteDto'];
+
+export type ApiKeyResponseDto = components['schemas']['ApiKeyResponseDto'];

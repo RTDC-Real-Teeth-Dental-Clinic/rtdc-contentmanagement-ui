@@ -1,17 +1,5 @@
-export interface AuditLogDto {
-  id: string;
-  actorId: string;
-  actorName: string;
-  action: string;
-  entityType: string;
-  entityId: string;
-  websiteId: string | null;
-  timestamp: string;
-}
+import type { components } from '../../core/api/generated/api';
 
-export interface AuditLogPageDto {
-  items: AuditLogDto[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
+export type AuditLogDto = components['schemas']['AuditLogDto'];
+
+export type AuditLogPageDto = components['schemas']['AuditLogPageDto'];

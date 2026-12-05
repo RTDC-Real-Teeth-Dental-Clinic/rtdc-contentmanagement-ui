@@ -1,16 +1,8 @@
+import type { components } from '../../core/api/generated/api';
+
 // ── Locales ───────────────────────────────────────────────────────────────────
-export interface LocaleResponseDto {
-  id: string;
-  code: string;
-  label: string;
-  createdAt: string;
-}
+export type LocaleResponseDto = components['schemas']['LocaleResponseDto'];
 
-export interface CreateLocaleDto {
-  code: string;
-  label: string;
-}
+export type CreateLocaleDto = components['schemas']['CreateLocaleDto'];
 
-export interface UpdateLocaleDto {
-  label: string;
-}
+export type UpdateLocaleDto = components['schemas']['UpdateLocaleDto'];

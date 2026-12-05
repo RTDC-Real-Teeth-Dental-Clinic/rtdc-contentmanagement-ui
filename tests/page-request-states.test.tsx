@@ -42,8 +42,8 @@ vi.mock('../src/core/auth/AuthContext', async (original) => ({
 }));
 const website = { id: 'site', name: 'Test site', slug: 'site', defaultLocale: 'en', supportedLocales: ['en'], createdAt: '2026-01-01T00:00:00Z' };
 const schema = { id: 'articles', websiteId: 'site', name: 'Articles', slug: 'articles', definition: [], createdAt: website.createdAt };
-const entry = { id: 'entry', websiteId: 'site', schemaId: 'articles', locale: 'en', slug: 'example', status: 'draft' as const, data: {}, createdAt: website.createdAt, updatedAt: website.createdAt };
-const role = { id: 'role', name: 'Editor', permissions: {}, isSystem: false, websiteId: null, websiteName: null, userCount: 0, createdAt: website.createdAt };
+const entry = { id: 'entry', localizationGroupId: null, websiteId: 'site', schemaId: 'articles', locale: 'en', slug: 'example', status: 'draft' as const, data: {}, createdAt: website.createdAt, updatedAt: website.createdAt };
+const role = { id: 'role', description: null, name: 'Editor', permissions: {}, isSystem: false, websiteId: null, websiteName: null, userCount: 0, createdAt: website.createdAt };
 const failure = (status?: number) => status ? { response: { status } } : new Error('network disconnected');
 function mount(Page: ComponentType) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });

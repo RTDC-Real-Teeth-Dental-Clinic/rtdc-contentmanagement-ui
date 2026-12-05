@@ -1,38 +1,14 @@
+import type { components } from '../../core/api/generated/api';
+
 // ── Media ─────────────────────────────────────────────────────────────────────
-export interface MediaAssetResponseDto {
-  id: string;
-  websiteId: string;
-  folderId: string | null;
-  fileName: string;
-  contentType: string;
-  sizeBytes: number;
-  url: string;
-  uploadedAt: string;
-}
+export type MediaAssetResponseDto = components['schemas']['MediaAssetResponseDto'];
 
-export interface MediaFolderResponseDto {
-  id: string;
-  websiteId: string;
-  parentFolderId: string | null;
-  name: string;
-  createdAt: string;
-  assetCount: number;
-  subFolderCount: number;
-}
+export type MediaFolderResponseDto = components['schemas']['MediaFolderResponseDto'];
 
-export interface CreateMediaFolderDto {
-  name: string;
-  parentFolderId?: string | null;
-}
+export type CreateMediaFolderDto = components['schemas']['CreateMediaFolderDto'];
 
-export interface RenameMediaFolderDto {
-  name: string;
-}
+export type RenameMediaFolderDto = components['schemas']['RenameMediaFolderDto'];
 
-export interface MoveMediaAssetDto {
-  folderId: string | null;
-}
+export type MoveMediaAssetDto = components['schemas']['MoveMediaAssetDto'];
 
-export interface MoveFolderDto {
-  parentFolderId: string | null;
-}
+export type MoveFolderDto = components['schemas']['MoveFolderDto'];

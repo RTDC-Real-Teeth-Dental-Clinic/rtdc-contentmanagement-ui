@@ -1,11 +1,7 @@
+import type { components } from '../../core/api/generated/api';
+
 // ── Permissions ────────────────────────────────────────────────────────────────
-export interface ModulePermissionsDto {
-  create: boolean;
-  read: boolean;
-  update: boolean;
-  delete: boolean;
-  publish: boolean;
-}
+export type ModulePermissionsDto = components['schemas']['ModulePermissionsDto'];
 
 export const EMPTY_PERMISSIONS: ModulePermissionsDto = {
   create: false,
@@ -30,27 +26,8 @@ export const PERMISSION_MODULES = [
 export type ModuleKey = (typeof PERMISSION_MODULES)[number]["key"];
 
 // ── Role DTOs ─────────────────────────────────────────────────────────────────
-export interface RoleResponseDto {
-  id: string;
-  name: string;
-  description?: string;
-  isSystem: boolean;
-  websiteId: string | null;
-  websiteName: string | null;
-  permissions: Record<string, ModulePermissionsDto>;
-  createdAt: string;
-  userCount: number;
-}
+export type RoleResponseDto = components['schemas']['RoleResponseDto'];
 
-export interface CreateRoleDto {
-  name: string;
-  description?: string;
-  websiteId: string | null;
-  permissions: Record<string, ModulePermissionsDto>;
-}
+export type CreateRoleDto = components['schemas']['CreateRoleDto'];
 
-export interface UpdateRoleDto {
-  name: string;
-  description?: string;
-  permissions: Record<string, ModulePermissionsDto>;
-}
+export type UpdateRoleDto = components['schemas']['UpdateRoleDto'];

@@ -1,3 +1,4 @@
+import { apiFieldErrors, readApiError } from '../../../core/api/apiError';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { App, type FormInstance } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -62,8 +63,10 @@ export function useEntryPublishing(scope: EntryEditorScope, data: EntryEditorDat
             }
         },
         onError: (error, request) => {
-            if (axios.isAxiosError(error) && error.response?.status === 422) {
-                const errors: unknown = error.response.data?.errors;
+            const validationFailed = readApiError(error)?.code === 'validation_failed' ||
+                axios.isAxiosError(error) && error.response?.status === 422;
+            if (validationFailed) {
+                const errors = apiFieldErrors(error);
                 if (errors && typeof errors === 'object' && request.locale === activeLocale) {
                     form.setFields((schema?.definition ?? []).map((field) => ({
                         name: field.name,
@@ -73,7 +76,7 @@ export function useEntryPublishing(scope: EntryEditorScope, data: EntryEditorDat
                     })));
                 }
             }
-            toast.error(axios.isAxiosError(error) && error.response?.status === 422
+            toast.error(validationFailed
                 ? `Could not save ${request.language}. Check the fields and try again.`
                 : `Could not save ${request.language}. Please try again.`);
         },

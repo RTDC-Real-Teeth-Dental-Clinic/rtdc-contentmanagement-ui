@@ -72,6 +72,32 @@ export default defineConfig([
 ])
 ```
 
+## Generated API contract and errors
+
+Feature DTO exports are aliases of `src/core/api/generated/api.ts`, generated from the adjacent backend's
+OpenAPI document. Keep local UI state types separate; do not duplicate backend DTO shapes.
+
+```sh
+npm run api:generate  # export the backend contract and regenerate UI types
+npm run api:check     # fail if either generated artifact differs from the current backend
+```
+
+These commands require the .NET 9 SDK, restored backend dependencies, and the adjacent
+`../rtdc-contentmanagement-api` checkout. They use Microsoft's metadata export tooling in the `Contract`
+environment, with a random synthetic JWT key and no database migrations, seeding, queries, or media access.
+Commit both `contracts/openapi.json` and `src/core/api/generated/api.ts` after changing the backend contract.
+Run `api:check` alongside type checks and tests in verification/CI; production UI builds use the committed
+types and do not require .NET or backend access.
+
+Errors use `{ code, error, errors, traceId }`. `src/core/api/apiError.ts` validates the generated shape,
+reads field-specific errors, and supports legacy `{ error }` messages during rolling upgrades. The editor
+displays field errors without clearing unsaved values. Request-error screens display the server reference
+for support. HTTP status remains authoritative for authentication, permissions, and retry behavior.
+
+`tests/api-error-contract.test.tsx` covers error parsing, legacy/proxy/network responses, trace display,
+retry behavior, and OpenAPI error declarations. The backend suite checks the real HTTP pipeline and
+ensures validation failures do not perform writes, while successful JSON and file responses stay unchanged.
+
 ## Translation editor regression tests
 
 The entry route handles URL parameters and the permission scope. Editor code lives in

@@ -1,3 +1,4 @@
+import { apiErrorMessage } from '../../../core/api/apiError';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePermissionMutation } from '../../../core/auth/usePermissionMutation';
 import { useAppToast } from '../../../shared/hooks/useAppToast';
@@ -32,8 +33,7 @@ export function useMediaOperations(websiteId: string, navigation: MediaFolderNav
             setCreateFolderParentId(undefined);
             setNewFolderName('');
         },
-        onError: (err: { response?: { data?: { error?: string } } }) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to create folder.'),
+        onError: (err: unknown) => toast.error(apiErrorMessage(err, 'Failed to create folder.')),
     });
 
     const renameFolderMutation = usePermissionMutation('update', {
@@ -45,8 +45,7 @@ export function useMediaOperations(websiteId: string, navigation: MediaFolderNav
             setRenameFolderTarget(null);
             setRenameValue('');
         },
-        onError: (err: { response?: { data?: { error?: string } } }) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to rename folder.'),
+        onError: (err: unknown) => toast.error(apiErrorMessage(err, 'Failed to rename folder.')),
     });
 
     const deleteFolderMutation = usePermissionMutation('delete', {
@@ -57,8 +56,7 @@ export function useMediaOperations(websiteId: string, navigation: MediaFolderNav
             if (selectedFolderId === id) setSelectedFolderId(null);
             toast.success('Folder deleted.');
         },
-        onError: (err: { response?: { data?: { error?: string } } }) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to delete folder.'),
+        onError: (err: unknown) => toast.error(apiErrorMessage(err, 'Failed to delete folder.')),
     });
 
     const moveFolderMutation = usePermissionMutation('update', {
@@ -71,8 +69,7 @@ export function useMediaOperations(websiteId: string, navigation: MediaFolderNav
             }
             toast.success('Folder moved.');
         },
-        onError: (err: { response?: { data?: { error?: string } } }) =>
-            toast.error(err?.response?.data?.error ?? 'Failed to move folder.'),
+        onError: (err: unknown) => toast.error(apiErrorMessage(err, 'Failed to move folder.')),
     });
 
     const uploadMutation = usePermissionMutation('create', {
@@ -83,8 +80,7 @@ export function useMediaOperations(websiteId: string, navigation: MediaFolderNav
             invalidateFolders();
             toast.success('File uploaded.');
         },
-        onError: (err: { response?: { data?: { error?: string } } }) =>
-            toast.error(err.response?.data?.error ?? 'Upload failed. Please try again.'),
+        onError: (err: unknown) => toast.error(apiErrorMessage(err, 'Upload failed. Please try again.')),
     });
 
     const deleteAssetMutation = usePermissionMutation('delete', {

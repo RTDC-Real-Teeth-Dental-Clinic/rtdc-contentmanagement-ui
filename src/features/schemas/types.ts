@@ -1,45 +1,12 @@
+import type { components } from '../../core/api/generated/api';
+
 // ── Schema ────────────────────────────────────────────────────────────────────
-export type FieldType =
-  | "string"
-  | "number"
-  | "boolean"
-  | "richtext"
-  | "date"
-  | "array"
-  | "object"
-  | "relation"
-  | "media"
-  | "slug";
+export type FieldType = components['schemas']['SchemaFieldDto']['type'];
 
-export interface SchemaFieldDto {
-  name: string;
-  type: FieldType;
-  required: boolean;
-  defaultValue?: string;
-  // Populated only when type === "relation"
-  targetSchemaSlug?: string;
-  relationType?: "one-to-one" | "one-to-many" | "many-to-many";
-  labelField?: string;
-  // Populated only when type === "media"
-  mediaAssetType?: "single" | "multi";
-}
+export type SchemaFieldDto = components['schemas']['SchemaFieldDto'];
 
-export interface SchemaResponseDto {
-  id: string;
-  websiteId: string;
-  name: string;
-  slug: string;
-  definition: SchemaFieldDto[];
-  createdAt: string;
-}
+export type SchemaResponseDto = components['schemas']['SchemaResponseDto'];
 
-export interface CreateSchemaDto {
-  name: string;
-  slug: string;
-  definition: SchemaFieldDto[];
-}
+export type CreateSchemaDto = components['schemas']['CreateSchemaDto'];
 
-export interface UpdateSchemaDto {
-  name: string;
-  definition: SchemaFieldDto[];
-}
+export type UpdateSchemaDto = components['schemas']['UpdateSchemaDto'];
